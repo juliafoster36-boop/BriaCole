@@ -1,0 +1,1284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>From Party Lines to Packetized Lies</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Source+Sans+3:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{overflow:hidden;height:100vh;width:100vw;background:#080C0A;color:#fff;font-family:system-ui,-apple-system,sans-serif;user-select:none}
+#cv{position:fixed;inset:0;z-index:1}
+
+.sl{position:fixed;inset:0;z-index:10;display:flex;align-items:center;pointer-events:none;opacity:0;transition:opacity .5s}
+.sl.on{opacity:1}
+.sc{padding:40px 50px;max-width:55%;pointer-events:auto}
+.sc.r{margin-left:auto;text-align:right}
+.sc.ct{margin:0 auto;text-align:center;max-width:62%}
+
+.era{font-family:monospace;font-size:11px;letter-spacing:4.5px;text-transform:uppercase;color:#E8A87C;margin-bottom:8px;opacity:0;transform:translateY(12px);animation:fu .4s ease forwards .15s}
+.yr{font-family:monospace;font-size:11px;color:rgba(255,255,255,.28);margin-bottom:14px;opacity:0;animation:fu .4s ease forwards .25s}
+.sttl{font-family:'Playfair Display',Georgia,serif;font-size:clamp(24px,3.8vw,44px);font-weight:400;line-height:1.14;margin-bottom:14px;opacity:0;transform:translateY(16px);animation:fu .5s ease forwards .35s}
+.sttl em{font-style:italic;color:#52B788}
+.sttl .w{font-style:italic;color:#D4725E}
+.sttl .g{font-style:italic;color:#E8A87C}
+.sbod{font-family:'Source Sans 3',system-ui,sans-serif;font-size:15px;line-height:1.75;color:rgba(255,255,255,.72);max-width:480px;opacity:0;transform:translateY(10px);animation:fu .45s ease forwards .5s}
+.sc.r .sbod{margin-left:auto}.sc.ct .sbod{margin:0 auto}
+.rq{font-family:'Playfair Display',Georgia,serif;font-style:italic;font-size:15px;color:rgba(232,168,124,.8);margin-top:14px;line-height:1.5;opacity:0;animation:fu .4s ease forwards .65s}
+.src{font-family:monospace;font-size:9px;color:rgba(255,255,255,.2);margin-top:16px;letter-spacing:.4px;max-width:400px;opacity:0;animation:fu .35s ease forwards .78s}
+.sc.r .src{margin-left:auto}.sc.ct .src{margin:0 auto}
+@keyframes fu{to{opacity:1;transform:translateY(0)}}
+
+.badge{position:fixed;top:18px;right:24px;z-index:100;font-family:monospace;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#080C0A;background:#E8A87C;padding:4px 12px;border-radius:14px;opacity:0;transform:translateY(-8px) scale(.92);transition:all .35s cubic-bezier(.34,1.56,.64,1);pointer-events:none}
+.badge.on{opacity:1;transform:translateY(0) scale(1)}
+
+.nb{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:100;display:flex;align-items:center;gap:11px;background:rgba(8,12,10,.92);backdrop-filter:blur(18px);padding:9px 18px;border-radius:50px;border:1px solid rgba(82,183,136,.1)}
+.nbtn{width:34px;height:34px;border-radius:50%;border:1.5px solid #52B788;background:0 0;color:#52B788;font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s}
+.nbtn:hover:not(:disabled){background:#52B788;color:#080C0A}
+.nbtn:disabled{opacity:.18;cursor:default}
+.dts{display:flex;gap:5px}
+.dt{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.1);border:none;cursor:pointer;transition:all .3s}
+.dt.a{background:#52B788;width:26px;border-radius:5px;box-shadow:0 0 7px rgba(82,183,136,.3)}
+.sctr{font-family:monospace;font-size:10px;color:rgba(255,255,255,.22);min-width:34px;text-align:center}
+.hint{position:fixed;bottom:62px;left:50%;transform:translateX(-50%);z-index:90;font-family:monospace;font-size:10px;color:rgba(255,255,255,.14);letter-spacing:1px;pointer-events:none}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div class="sl" id="SL"></div>
+<div class="badge" id="BG"></div>
+<div class="nb">
+  <button class="nbtn" id="PB">&#8592;</button>
+  <div class="dts" id="DTS"></div>
+  <button class="nbtn" id="NB">&#8594;</button>
+  <div class="sctr" id="CT">1/12</div>
+</div>
+<div class="hint">Use arrow keys or buttons to navigate</div>
+
+<script>
+(function(){
+"use strict";
+
+var cv=document.getElementById("cv");
+var cx=cv.getContext("2d");
+var W,H,dpr;
+
+function resize(){
+  dpr=Math.min(devicePixelRatio||1,2);
+  W=innerWidth; H=innerHeight;
+  cv.width=W*dpr; cv.height=H*dpr;
+  cv.style.width=W+"px"; cv.style.height=H+"px";
+  cx.setTransform(dpr,0,0,dpr,0,0);
+}
+resize();
+addEventListener("resize",resize);
+
+/* ── SLIDES ── */
+var S=[
+{era:"THE ORIGINAL SOCIAL NETWORK",yr:"1890s \u2013 1920s",
+ttl:'The <em>Telephone Ladies</em> and the Party Line',
+body:"Before algorithms decided what people should think, there were switchboard operators. Party lines were shared circuits \u2014 picking up the receiver often meant hearing a conversation already in progress, and gossip traveled through those wires faster than any newspaper could print it.",
+rq:"Was the original social network just a wire, a switchboard, and an operator named Mabel who knew everyone\u2019s business before they did?",
+src:"Fischer (1992). America Calling. UC Press.",al:"l",badge:"Eavesdropping"},
+
+{era:"SCALING THE HUMAN VOICE",yr:"1920 \u2013 1945",
+ttl:'Radio: From <em>Fireside Chats</em> to Fascist Broadcasts',
+body:"KDKA proved information could reach thousands instantly. Roosevelt\u2019s fireside chats made radio intimate and persuasive. Goebbels weaponized the exact same technology across the Atlantic. Same tool, opposite intentions.",
+rq:"If a medium powerful enough to comfort a nation during the Depression could simultaneously fuel fascism \u2014 was the technology ever actually neutral?",
+src:"Sterling & Kittross (2002). Stay Tuned.",al:"r",badge:"Airwave Control"},
+
+{era:"MASSAGE THE TRUTH",yr:"1950s \u2013 1990s",
+ttl:'Journalism\u2019s <em>Angle</em> Problem',
+body:'Journalism gave people a voice, but every voice carries a tone and every tone carries an angle. Newsrooms trained reporters to \u201Cmassage the truth\u201D \u2014 because the assumption was that raw truth is too unwieldy for public consumption.',
+rq:"Shaped by whom, and for what purpose? If every journalist is trained to frame a story, does objective reporting actually exist?",
+src:"Mahler & Rutenberg (2019). NYT Magazine.",al:"l",badge:"Framing Reality"},
+
+{era:"THE COINCIDENCE",yr:"February 4, 2004",
+ttl:'DARPA Kills LifeLog. <em>Facebook</em> Launches.',
+body:"The same day DARPA shuttered LifeLog \u2014 a program to digitally catalog every aspect of human existence \u2014 Zuckerberg launched The Facebook. The CIA\u2019s In-Q-Tel had been investing in social media data-mining since 1999.",
+rq:"Whether Facebook originated as an intelligence project or simply became one is almost beside the point \u2014 the infrastructure was built, the data was collected at scale.",
+src:"Shachtman (2004). WIRED \u00B7 Fortune (2025).",al:"r",badge:"LifeLog \u2192 Facebook"},
+
+{era:"DARK NUDGING",yr:"2016",
+ttl:'Cambridge Analytica: The <em class="w">Nudge</em> Becomes a Shove',
+body:"87 million Facebook profiles harvested without consent. Psychographic micro-targeting deployed during Brexit and the US election. Cambridge Analytica turned nudging into deliberate manipulation of choice architecture.",
+rq:"If a platform can profile your psychology and feed you tailored outrage until you vote a certain way \u2014 is that democracy, or is that programming?",
+src:"Isaak & Hanna (2018). IEEE \u00B7 Hall (2022).",al:"l",badge:"Dark Nudge Era"},
+
+{era:"NETWORKED TRIBALISM",yr:"2020 \u2013 2025",
+ttl:'<em class="w">Empathy Triggers</em> and Fictive Kinship',
+body:"Robb argues networked tribalism has replaced national cohesion. Traditional tribes bond over shared identity. Networked tribes bond over a shared enemy. Empathy triggers forge instant kinship among millions and mobilize swarms.",
+rq:"If these swarms only focus on damaging the enemy \u2014 and governments can\u2019t stop them \u2014 who is actually governing?",
+src:"Robb (2025). Global Guerrillas Report.",al:"r",badge:"Tribal Warfare"},
+
+{era:"MEDIA CONSOLIDATION",yr:"2019 \u2013 2025",
+ttl:'Big Tech <em class="g">Owns</em> the Narrative',
+body:"Murdoch laid the foundation \u2014 blurring journalism and ideology across continents. Musk converted Twitter into an ideological accelerant. Zuckerberg\u2019s algorithms decide which realities get amplified. In the Philippines, 90% of news comes through Facebook.",
+rq:"Is technology friend or foe? That depends entirely on who is holding the remote.",
+src:"Hagens (2024). Great Simplification Podcast.",al:"l",badge:"Oligarch Media"},
+
+{era:"REPLACEMENT",yr:"2024 \u2013 2026",
+ttl:'AI Replaces the <em>Newsroom</em>',
+body:"A Polish radio station fired its staff and replaced them with AI presenters. UK stations use synthetic voices for hourly bulletins. 73% of global newsrooms have adopted AI. The industry is choosing substitution because it is cheaper.",
+rq:"When a machine reads you the news, who wrote the script? And who decided what not to tell you?",
+src:"Hermida (2024). Nieman Lab \u00B7 Sonni (2025).",al:"r",badge:"AI Newsroom"},
+
+{era:"THE DIVERGENCE",yr:"2020 \u2013 2026",
+ttl:'Radio <em>Bent</em>. Journalism <em class="w">Broke</em>.',
+body:"Both industries faced the same disruption: social media fragmented audiences, algorithms replaced editorial judgment, and AI threatened to automate content. Radio pivoted to podcasting, streaming, and personality-driven formats \u2014 Spotify paid $200M for Joe Rogan alone. It adapted its distribution model without losing its core product: the human voice. Journalism lost its advertising revenue to Google and Facebook, laid off 30,000+ reporters since 2020, became dependent on platform algorithms for traffic, and is now being replaced by AI presenters that cost nothing. One industry bent. The other broke.",
+rq:"Radio asked: how do we reach people where they already are? Journalism asked: how do we survive? One question is about adaptation. The other is about panic. That difference explains everything.",
+src:"Newman (2024). Reuters Institute \u00B7 Hermida (2024). Nieman Lab \u00B7 Pew Research (2024).",al:"ct",badge:"Two Paths"},
+
+{era:"THE CRACKDOWN",yr:"2025 \u2013 2026",
+ttl:'Journalism Didn\u2019t Just <em class="w">Break</em>. It\u2019s Being <em class="w">Broken</em>.',
+body:"The US now ranks 57th in press freedom \u2014 its lowest ever \u2014 behind Sierra Leone and Latvia. The White House seized control of the press pool from the independent WHCA, deciding which reporters get access. The AP was banned for refusing to rename the Gulf of Mexico. Pentagon hallways are off-limits without a government escort. Don Lemon was arrested by the FBI for reporting on a protest \u2014 after two judges rejected the charges for lack of evidence. Bezos killed the Washington Post\u2019s Harris endorsement, then restructured its opinion pages to serve only his ideology, triggering 375,000+ cancellations and mass layoffs. Meanwhile, journalism migrated: Aaron Parnas reaches 80 million Americans from his apartment via TikTok and Substack. Canada passed the Online News Act, forcing Google to pay publishers, and funds 400+ local reporters through government programs. The question is whether independent journalism can survive when governments arrest it, oligarchs buy it, and algorithms bury it.",
+rq:"In 2025, the US defunded Voice of America, Radio Free Europe, NPR, and PBS. In Canada, the government created tax credits and legislation to keep newsrooms open. Same decade. Same language. Two opposite choices about whether the public deserves the truth.",
+src:"RSF World Press Freedom Index (2025) \u00B7 CJR (2025) \u00B7 ABC/NPR/WaPo (2026) \u00B7 Canada Online News Act (2023).",al:"ct",badge:"Press Under Siege"},
+
+{era:"THE UNAVOIDABLE QUESTION",yr:"2026 \u2013 2028",
+ttl:'Will Your AI Tell You the <em class="w">Truth?</em>',
+body:"Within two years, personal AI assistants will curate individualized news based on behavioral profiles. The WEF\u2019s Global Risks Report ranks disinformation as the #1 global risk over the next two years.",
+rq:"When an AI tells you what happened today, will it tell you the truth, or what you want to hear? Because those are fundamentally not the same thing.",
+src:"Azhar et al. (2025). WEF Global Risks Report.",al:"ct",badge:"Truth vs Comfort"},
+
+{era:"FULL CIRCLE",yr:"Mabel \u2192 Meta \u2192 ?",
+ttl:'From the <em>Switchboard</em> to the Server Farm',
+body:"Radio survived television. Television survived the internet. Radio adapted every time because its core product \u2014 the human voice \u2014 transfers to any medium. Journalism\u2019s core product \u2014 expensive, adversarial investigation \u2014 has no cheap substitute, and that made it a cost to be cut rather than an asset to be moved. The industry that bent did so by following its audience. The industry that broke did so by following its revenue model off a cliff. The lesson: the medium is replaceable. The mission is not. Whoever controls the algorithm now controls what 8 billion people believe happened today.",
+rq:"The telephone ladies at least had the decency to be obvious about their eavesdropping. The algorithms do not extend the same courtesy. The question is no longer who tells you the news \u2014 it\u2019s who decides what you never hear.",
+src:"See accompanying analysis paper (APA 7).",al:"ct",badge:"Scale Is Everything"}
+];
+
+var cur=0,busy=false,T=0,aT=0;
+
+/* ── HELPER DRAW FUNCS ── */
+function drawPerson(x,y,s,opt){
+  // Simple person silhouette
+  cx.save();cx.translate(x,y);cx.scale(s,s);
+  cx.fillStyle=opt.color||"rgba(255,255,255,.15)";
+  // Head
+  cx.beginPath();cx.arc(0,-35,8,0,Math.PI*2);cx.fill();
+  // Body
+  cx.beginPath();cx.moveTo(-6,-27);cx.lineTo(-10,0);cx.lineTo(10,0);cx.lineTo(6,-27);cx.fill();
+  // Arms
+  if(opt.arms){
+    cx.beginPath();cx.moveTo(-6,-24);cx.lineTo(opt.armLx||-18,opt.armLy||-15);cx.lineWidth=3;cx.strokeStyle=opt.color||"rgba(255,255,255,.15)";cx.stroke();
+    cx.beginPath();cx.moveTo(6,-24);cx.lineTo(opt.armRx||18,opt.armRy||-15);cx.stroke();
+  }
+  // Legs
+  cx.beginPath();cx.moveTo(-4,0);cx.lineTo(-8,22);cx.moveTo(4,0);cx.lineTo(8,22);cx.lineWidth=3;cx.strokeStyle=opt.color||"rgba(255,255,255,.15)";cx.stroke();
+  cx.restore();
+}
+
+function drawGlow(x,y,r,color,a){
+  var g=cx.createRadialGradient(x,y,0,x,y,r);
+  g.addColorStop(0,color.replace(")",","+a+")").replace("rgb","rgba"));
+  g.addColorStop(1,"rgba(0,0,0,0)");
+  cx.fillStyle=g;cx.fillRect(x-r,y-r,r*2,r*2);
+}
+
+/* ── SCENE DRAWERS ── */
+var scenes = [];
+
+/* 0: PARTY LINES — Telephone poles, wires, switchboard, operator */
+scenes[0]=function(t){
+  var oX=W*.65, oY=H*.5;
+  // Dark green-tinted bg
+  cx.fillStyle="#0A120C";cx.fillRect(0,0,W,H);
+
+  // Ground line
+  cx.strokeStyle="rgba(82,183,136,.08)";cx.lineWidth=1;
+  cx.beginPath();cx.moveTo(0,H*.72);cx.lineTo(W,H*.72);cx.stroke();
+
+  // Telephone poles receding into distance
+  for(var i=0;i<6;i++){
+    var px=oX-120+i*65;
+    var py=H*.72;
+    var ph=120-i*12;
+    var pw=4-i*.4;
+    cx.fillStyle="rgba(80,60,40,"+(0.4-i*.05)+")";
+    cx.fillRect(px-pw/2,py-ph,pw,ph);
+    // Cross bar
+    cx.fillRect(px-15+i*2,py-ph+8,30-i*4,3);
+    // Insulators
+    cx.fillStyle="rgba(140,200,170,"+(0.3-i*.04)+")";
+    cx.beginPath();cx.arc(px-12+i*2,py-ph+6,2.5,0,Math.PI*2);cx.fill();
+    cx.beginPath();cx.arc(px+12-i*2,py-ph+6,2.5,0,Math.PI*2);cx.fill();
+  }
+
+  // Wires between poles with electrical pulses
+  for(var w=0;w<2;w++){
+    cx.beginPath();cx.strokeStyle="rgba(82,183,136,"+(0.15+w*.05)+")";cx.lineWidth=1;
+    for(var i=0;i<5;i++){
+      var x1=oX-120+i*65, x2=oX-120+(i+1)*65;
+      var y1=H*.72-(120-i*12)+6+w*6;
+      var y2=H*.72-(120-(i+1)*12)+6+w*6;
+      var sag=8+i*2;
+      cx.moveTo(x1,y1);
+      cx.quadraticCurveTo((x1+x2)/2,Math.max(y1,y2)+sag,x2,y2);
+    }
+    cx.stroke();
+
+    // Electrical pulse traveling along wire
+    var pulsePos=((t*0.3+w*0.5)%1);
+    var pulseX=oX-120+pulsePos*325;
+    var pulseY=H*.72-120+pulsePos*60+6+w*6+8;
+    drawGlow(pulseX,pulseY,15,"rgb(82,183,136)",.6);
+  }
+
+  // Switchboard panel
+  var sbx=oX+60,sby=H*.38;
+  cx.fillStyle="rgba(40,30,20,.6)";
+  cx.fillRect(sbx,sby,100,140);
+  cx.strokeStyle="rgba(139,105,20,.3)";cx.lineWidth=1;
+  cx.strokeRect(sbx,sby,100,140);
+
+  // Switchboard jacks — blinking
+  for(var r=0;r<6;r++){
+    for(var c=0;c<4;c++){
+      var jx=sbx+18+c*22, jy=sby+18+r*20;
+      var lit=Math.sin(t*2+r*1.3+c*1.7)>.3;
+      cx.beginPath();cx.arc(jx,jy,3,0,Math.PI*2);
+      cx.fillStyle=lit?"rgba(232,168,124,.7)":"rgba(82,183,136,.15)";
+      cx.fill();
+      if(lit) drawGlow(jx,jy,10,"rgb(232,168,124)",.3);
+    }
+  }
+
+  // Patch cables — some connected
+  cx.strokeStyle="rgba(232,168,124,.25)";cx.lineWidth=1.5;
+  for(var cc=0;cc<3;cc++){
+    var cx1=sbx+18+(cc%4)*22, cy1=sby+18+Math.floor(cc*1.7)*20;
+    var cx2=sbx+18+((cc+2)%4)*22, cy2=sby+18+Math.floor(cc*1.7+2)*20;
+    cx.beginPath();cx.moveTo(cx1,cy1);
+    cx.bezierCurveTo(cx1+30,cy1+15,cx2+30,cy2-15,cx2,cy2);cx.stroke();
+  }
+
+  // Operator silhouette — leaning to listen
+  var lean=Math.sin(t*.8)*3;
+  drawPerson(oX-30,H*.65+lean,1.8,{
+    color:"rgba(82,183,136,.2)",arms:true,
+    armLx:-12,armLy:-30+Math.sin(t*1.2)*3,
+    armRx:22,armRy:-20
+  });
+
+  // Gossip visualization — whisper waves
+  for(var gw=0;gw<3;gw++){
+    var ga=((t*.5+gw*.3)%1);
+    cx.beginPath();
+    cx.arc(oX-10,H*.65-60,10+ga*30,-.5,.5);
+    cx.strokeStyle="rgba(232,168,124,"+(0.3-ga*.3)+")";
+    cx.lineWidth=1;cx.stroke();
+  }
+};
+
+/* 1: RADIO — Tower, emanating waves, microphone, fireside glow */
+scenes[1]=function(t){
+  var oX=W*.32, oY=H*.35;
+  cx.fillStyle="#0B1015";cx.fillRect(0,0,W,H);
+
+  // Ground
+  cx.strokeStyle="rgba(82,183,136,.06)";cx.lineWidth=1;
+  cx.beginPath();cx.moveTo(0,H*.75);cx.lineTo(W,H*.75);cx.stroke();
+
+  // Radio tower — lattice structure
+  var tx=oX,ty=H*.75,th=H*.52;
+  cx.strokeStyle="rgba(180,180,180,.2)";cx.lineWidth=1.5;
+  // Main legs
+  cx.beginPath();cx.moveTo(tx-30,ty);cx.lineTo(tx-4,ty-th);cx.stroke();
+  cx.beginPath();cx.moveTo(tx+30,ty);cx.lineTo(tx+4,ty-th);cx.stroke();
+  // Cross braces
+  for(var b=0;b<8;b++){
+    var by=ty-b*(th/8);
+    var bw=30-b*3.2;
+    cx.beginPath();cx.moveTo(tx-bw,by);cx.lineTo(tx+bw,by);cx.stroke();
+    if(b<7){
+      cx.beginPath();cx.moveTo(tx-bw,by);cx.lineTo(tx+bw+3.2-30/(th/8)*3.2,by-th/8);cx.stroke();
+      cx.beginPath();cx.moveTo(tx+bw,by);cx.lineTo(tx-bw-3.2+30/(th/8)*3.2,by-th/8);cx.stroke();
+    }
+  }
+  // Antenna tip
+  cx.beginPath();cx.moveTo(tx,ty-th);cx.lineTo(tx,ty-th-25);cx.strokeStyle="rgba(212,114,94,.4)";cx.stroke();
+  // Blinking light
+  var blink=Math.sin(t*3)>.2;
+  if(blink){cx.beginPath();cx.arc(tx,ty-th-25,3,0,Math.PI*2);cx.fillStyle="#D4725E";cx.fill();drawGlow(tx,ty-th-25,20,"rgb(212,114,94)",.5)}
+
+  // Radio waves emanating
+  for(var rw=0;rw<5;rw++){
+    var rp=((t*.25+rw*.2)%1);
+    var rr=20+rp*200;
+    cx.beginPath();
+    cx.arc(tx,ty-th-10,rr,-1.2,1.2);
+    cx.strokeStyle="rgba(232,168,124,"+(0.25-rp*.25)+")";
+    cx.lineWidth=1.5-rp;cx.stroke();
+  }
+
+  // Warm fireside glow (Roosevelt side)
+  drawGlow(W*.65,H*.65,180,"rgb(232,168,124)",.08);
+
+  // Microphone
+  var mx=W*.65,my=H*.55;
+  cx.fillStyle="rgba(180,180,180,.25)";
+  cx.fillRect(mx-2,my,4,60);
+  // Mic head
+  cx.beginPath();cx.arc(mx,my,12,0,Math.PI*2);cx.fillStyle="rgba(100,100,100,.35)";cx.fill();
+  cx.strokeStyle="rgba(180,180,180,.2)";cx.lineWidth=1;cx.stroke();
+  // Mic grid
+  for(var mg=0;mg<5;mg++){
+    cx.beginPath();cx.moveTo(mx-10,my-8+mg*4);cx.lineTo(mx+10,my-8+mg*4);cx.strokeStyle="rgba(150,150,150,.15)";cx.stroke();
+  }
+
+  // Sound waves from mic
+  for(var sw=0;sw<3;sw++){
+    var sp=((t*.6+sw*.33)%1);
+    cx.beginPath();cx.arc(mx,my,15+sp*40,-.8,.8);
+    cx.strokeStyle="rgba(82,183,136,"+(0.2-sp*.2)+")";cx.lineWidth=1;cx.stroke();
+  }
+
+  // Listener silhouettes
+  for(var ls=0;ls<4;ls++){
+    drawPerson(W*.55+ls*35,H*.72,0.8+ls*.1,{color:"rgba(255,255,255,"+(0.06+Math.sin(t+ls)*.02)+")"});
+  }
+};
+
+/* 2: JOURNALISM — Typewriter, newspaper, "angle" lens */
+scenes[2]=function(t){
+  cx.fillStyle="#110E0A";cx.fillRect(0,0,W,H);
+  var oX=W*.65,oY=H*.45;
+
+  // Floating newspaper pages
+  for(var np=0;np<4;np++){
+    cx.save();
+    var nx=oX-60+np*50+Math.sin(t*.5+np)*15;
+    var ny=oY-80+np*45+Math.cos(t*.4+np)*10;
+    var nr=Math.sin(t*.3+np*1.5)*8;
+    cx.translate(nx,ny);cx.rotate(nr*Math.PI/180);
+
+    // Page
+    cx.fillStyle="rgba(245,240,230,"+(0.07-np*.012)+")";
+    cx.fillRect(-35,-45,70,90);
+
+    // Text lines
+    cx.fillStyle="rgba(40,35,30,"+(0.15-np*.02)+")";
+    for(var tl=0;tl<8;tl++){
+      var lw=40+Math.sin(tl*2.5)*15;
+      cx.fillRect(-30,-35+tl*10,lw,2);
+    }
+
+    // Redaction bars on some lines
+    if(np<2){
+      cx.fillStyle="rgba(212,114,94,.15)";
+      cx.fillRect(-30,-35+3*10,35,4);
+      cx.fillRect(-30,-35+6*10,28,4);
+    }
+    cx.restore();
+  }
+
+  // Giant "ANGLE" protractor/lens overlay
+  cx.save();
+  cx.translate(oX+40,oY+30);
+  cx.rotate(Math.sin(t*.4)*.08);
+
+  // Protractor arc
+  cx.beginPath();
+  cx.arc(0,0,100,Math.PI,0);
+  cx.strokeStyle="rgba(232,168,124,.12)";cx.lineWidth=2;cx.stroke();
+
+  // Angle lines
+  for(var al=0;al<7;al++){
+    var aa=Math.PI+al*(Math.PI/6);
+    cx.beginPath();cx.moveTo(0,0);
+    cx.lineTo(Math.cos(aa)*100,Math.sin(aa)*100);
+    cx.strokeStyle="rgba(232,168,124,.06)";cx.lineWidth=1;cx.stroke();
+  }
+
+  // Moving angle indicator
+  var anglePos=Math.PI+(.5+Math.sin(t*.6)*.4)*Math.PI;
+  cx.beginPath();cx.moveTo(0,0);
+  cx.lineTo(Math.cos(anglePos)*110,Math.sin(anglePos)*110);
+  cx.strokeStyle="rgba(212,114,94,.35)";cx.lineWidth=2;cx.stroke();
+  drawGlow(Math.cos(anglePos)*110,Math.sin(anglePos)*110,15,"rgb(212,114,94)",.4);
+
+  cx.restore();
+
+  // Typewriter
+  var tx=oX-20,ty=H*.68;
+  cx.fillStyle="rgba(50,45,40,.4)";
+  // Base
+  cx.fillRect(tx-50,ty,100,25);cx.fillRect(tx-45,ty-8,90,10);
+  // Paper
+  cx.fillStyle="rgba(245,240,230,.1)";
+  cx.fillRect(tx-25,ty-80,50,75);
+  // Typed text appearing
+  var chars=Math.floor(t*3)%20;
+  cx.fillStyle="rgba(40,35,30,.2)";
+  for(var ct=0;ct<Math.min(chars,6);ct++){
+    cx.fillRect(tx-20,ty-70+ct*9,30+Math.sin(ct*3)*10,2);
+  }
+
+  // Pen writing
+  var penX=oX-80+Math.sin(t*2)*15;
+  var penY=oY+60+Math.cos(t*3)*5;
+  cx.save();cx.translate(penX,penY);cx.rotate(-.6+Math.sin(t*2)*.15);
+  cx.fillStyle="rgba(180,150,100,.25)";cx.fillRect(-2,-25,4,25);
+  cx.fillStyle="rgba(40,35,30,.3)";cx.fillRect(-1,-28,2,5);
+  cx.restore();
+};
+
+/* 3: DARPA/FACEBOOK — Pentagon dissolving, Facebook assembling, surveillance */
+scenes[3]=function(t){
+  cx.fillStyle="#080A12";cx.fillRect(0,0,W,H);
+  var oX=W*.35,oY=H*.45;
+
+  // Binary data streams background
+  cx.font="10px monospace";cx.fillStyle="rgba(82,183,136,.06)";
+  for(var bs=0;bs<15;bs++){
+    var bx=oX+bs*25-60;
+    for(var by=0;by<12;by++){
+      var ch=Math.sin(t*2+bs*3+by*7)>.3?"1":"0";
+      cx.fillText(ch,bx,H*.15+by*30+(t*20+bs*40)%360);
+    }
+  }
+
+  // Pentagon shape — dissolving
+  var dissolve=Math.min(1,(Math.sin(t*.3)+1)/2);
+  cx.save();cx.translate(oX-40,oY-20);
+  cx.strokeStyle="rgba(140,140,160,"+(0.2-dissolve*.15)+")";cx.lineWidth=2;
+  cx.beginPath();
+  for(var pi=0;pi<5;pi++){
+    var pa=-Math.PI/2+pi*(Math.PI*2/5);
+    var pr=55;
+    var px=Math.cos(pa)*pr+(dissolve>.5?(Math.random()-.5)*dissolve*20:0);
+    var py=Math.sin(pa)*pr+(dissolve>.5?(Math.random()-.5)*dissolve*20:0);
+    if(pi===0)cx.moveTo(px,py);else cx.lineTo(px,py);
+  }
+  cx.closePath();cx.stroke();
+
+  // "DARPA" text fading
+  cx.font="bold 10px monospace";
+  cx.fillStyle="rgba(140,140,160,"+(0.15-dissolve*.1)+")";
+  cx.fillText("DARPA",-22,4);
+  cx.restore();
+
+  // Arrow between them
+  cx.strokeStyle="rgba(232,168,124,.15)";cx.lineWidth=1;
+  cx.setLineDash([4,4]);
+  cx.beginPath();cx.moveTo(oX+20,oY);cx.lineTo(oX+90,oY);cx.stroke();
+  cx.setLineDash([]);
+  // Arrow head
+  cx.beginPath();cx.moveTo(oX+90,oY);cx.lineTo(oX+82,oY-5);cx.lineTo(oX+82,oY+5);cx.fillStyle="rgba(232,168,124,.15)";cx.fill();
+
+  // Facebook 'f' — assembling from particles
+  cx.save();cx.translate(oX+130,oY-20);
+  var assemble=Math.min(1,(Math.sin(t*.3)+1)/2);
+  // Rounded square
+  cx.beginPath();
+  cx.moveTo(-25,-30);cx.arcTo(25,-30,25,30,6);cx.arcTo(25,30,-25,30,6);cx.arcTo(-25,30,-25,-30,6);cx.arcTo(-25,-30,25,-30,6);
+  cx.fillStyle="rgba(59,89,152,"+(0.15+assemble*.15)+")";cx.fill();
+
+  // 'f' letter
+  cx.font="bold 42px Georgia,serif";
+  cx.fillStyle="rgba(255,255,255,"+(0.2+assemble*.2)+")";
+  cx.fillText("f",-8,16);
+  cx.restore();
+
+  // Surveillance eye
+  var eyeX=oX+50,eyeY=oY-100;
+  cx.save();cx.translate(eyeX,eyeY);
+  // Eye shape
+  cx.beginPath();
+  cx.moveTo(-40,0);
+  cx.quadraticCurveTo(0,-25,40,0);
+  cx.quadraticCurveTo(0,25,-40,0);
+  cx.strokeStyle="rgba(212,114,94,.2)";cx.lineWidth=1.5;cx.stroke();
+  // Iris
+  cx.beginPath();cx.arc(0,0,12,0,Math.PI*2);
+  cx.strokeStyle="rgba(212,114,94,.25)";cx.stroke();
+  // Pupil — scanning
+  var scanX=Math.sin(t*1.5)*5;
+  cx.beginPath();cx.arc(scanX,0,5,0,Math.PI*2);
+  cx.fillStyle="rgba(212,114,94,.35)";cx.fill();
+  // Scan lines
+  cx.beginPath();cx.moveTo(scanX,5);cx.lineTo(scanX+Math.sin(t*2)*60,120);
+  cx.lineTo(scanX-Math.sin(t*2)*60,120);cx.closePath();
+  cx.fillStyle="rgba(212,114,94,.03)";cx.fill();
+  cx.restore();
+
+  // Date stamp
+  cx.font="bold 12px monospace";
+  cx.fillStyle="rgba(212,114,94,.12)";
+  cx.fillText("02.04.2004",oX+20,H*.78);
+};
+
+/* 4: CAMBRIDGE ANALYTICA — Profile silhouettes sorted, data tentacles */
+scenes[4]=function(t){
+  cx.fillStyle="#120808";cx.fillRect(0,0,W,H);
+  var oX=W*.65,oY=H*.42;
+
+  // Grid of human profiles
+  var profiles=[];
+  for(var pr=0;pr<5;pr++){
+    for(var pc=0;pc<6;pc++){
+      var px=oX-100+pc*40;
+      var py=oY-60+pr*40;
+      var sorted=Math.sin(t*.5+pr+pc)>.2;
+      profiles.push({x:px,y:py,sorted:sorted,r:pr,c:pc});
+    }
+  }
+
+  // Draw profiles
+  profiles.forEach(function(p){
+    cx.save();cx.translate(p.x,p.y);
+    // Drift toward sorted position
+    var drift=p.sorted?Math.sin(t+p.r+p.c)*4:0;
+    cx.translate(drift,0);
+
+    // Head
+    cx.beginPath();cx.arc(0,-8,6,0,Math.PI*2);
+    cx.fillStyle=p.sorted?"rgba(212,114,94,.25)":"rgba(82,183,136,.12)";
+    cx.fill();
+    // Shoulders
+    cx.beginPath();cx.arc(0,4,9,Math.PI,0);
+    cx.fill();
+    cx.restore();
+  });
+
+  // Data tentacles reaching from center
+  cx.save();cx.translate(oX,oY);
+  for(var dt=0;dt<8;dt++){
+    var da=dt*(Math.PI*2/8)+t*.2;
+    cx.beginPath();cx.moveTo(0,0);
+    for(var ds=0;ds<20;ds++){
+      var dr=ds*8;
+      var dx=Math.cos(da+Math.sin(t+ds*.3)*.2)*dr;
+      var dy=Math.sin(da+Math.sin(t+ds*.3)*.2)*dr;
+      cx.lineTo(dx,dy);
+    }
+    cx.strokeStyle="rgba(212,114,94,"+(0.08+Math.sin(t+dt)*.04)+")";
+    cx.lineWidth=1;cx.stroke();
+  }
+  cx.restore();
+
+  // Giant fingerprint
+  cx.save();cx.translate(oX+90,oY+60);cx.globalAlpha=.06;
+  for(var fr=0;fr<10;fr++){
+    cx.beginPath();
+    cx.ellipse(0,0,20+fr*6,30+fr*8,0,0,Math.PI*2);
+    cx.strokeStyle="#D4725E";cx.lineWidth=1.5;cx.stroke();
+  }
+  cx.globalAlpha=1;cx.restore();
+
+  // "87 MILLION" counter
+  var count=Math.floor(((t*2)%1)*87000000);
+  cx.font="bold 14px monospace";
+  cx.fillStyle="rgba(212,114,94,.2)";
+  cx.fillText(count.toLocaleString(),oX-40,H*.8);
+};
+
+/* 5: NETWORKED TRIBALISM — Dynamic network graph, swarm */
+scenes[5]=function(t){
+  cx.fillStyle="#0E080E";cx.fillRect(0,0,W,H);
+  var oX=W*.32,oY=H*.45;
+
+  // Network nodes
+  var nodes=[];
+  var nodeCount=25;
+  for(var ni=0;ni<nodeCount;ni++){
+    var a=ni*(Math.PI*2/nodeCount)+Math.sin(t*.3+ni)*.3;
+    var r=60+Math.sin(ni*2.5+t*.4)*50+(ni%3)*25;
+    nodes.push({
+      x:oX+Math.cos(a)*r+Math.sin(t*.5+ni)*15,
+      y:oY+Math.sin(a)*r+Math.cos(t*.4+ni)*15,
+      tribe:ni%3,
+      pulse:Math.sin(t*2+ni)>.5
+    });
+  }
+
+  // Draw connections
+  nodes.forEach(function(n,i){
+    nodes.forEach(function(m,j){
+      if(j<=i)return;
+      if(n.tribe===m.tribe){
+        var d=Math.hypot(n.x-m.x,n.y-m.y);
+        if(d<120){
+          cx.beginPath();cx.moveTo(n.x,n.y);cx.lineTo(m.x,m.y);
+          var tc=n.tribe===0?"82,183,136":n.tribe===1?"212,114,94":"232,168,124";
+          cx.strokeStyle="rgba("+tc+","+(0.08*(1-d/120))+")";
+          cx.lineWidth=1;cx.stroke();
+        }
+      }
+    });
+  });
+
+  // Draw nodes
+  nodes.forEach(function(n){
+    var tc=n.tribe===0?"#52B788":n.tribe===1?"#D4725E":"#E8A87C";
+    cx.beginPath();cx.arc(n.x,n.y,n.pulse?5:3,0,Math.PI*2);
+    cx.fillStyle=tc;cx.globalAlpha=n.pulse?.35:.15;cx.fill();
+    cx.globalAlpha=1;
+    if(n.pulse){var gc=n.tribe===0?"rgb(82,183,136)":n.tribe===1?"rgb(212,114,94)":"rgb(232,168,124)";drawGlow(n.x,n.y,18,gc,.2)}
+  });
+
+  // Tribal campfire symbols
+  for(var cf=0;cf<3;cf++){
+    var cfx=oX-60+cf*65;
+    var cfy=oY+90;
+    // Fire
+    for(var fl=0;fl<4;fl++){
+      cx.beginPath();
+      var fh=8+Math.sin(t*4+fl*2+cf)*4;
+      cx.moveTo(cfx-4+fl*2.5,cfy);
+      cx.quadraticCurveTo(cfx-2+fl*2.5,cfy-fh,cfx+fl*2.5,cfy);
+      cx.strokeStyle="rgba(232,168,124,"+(0.15+Math.sin(t*3+fl)*.08)+")";
+      cx.lineWidth=1.5;cx.stroke();
+    }
+  }
+
+  // "SWARM" particles orbiting
+  for(var sp=0;sp<15;sp++){
+    var sa=t*2+sp*(Math.PI*2/15);
+    var sr=130+Math.sin(t+sp)*20;
+    var sx=oX+Math.cos(sa)*sr;
+    var sy=oY+Math.sin(sa)*sr*.6;
+    cx.beginPath();cx.arc(sx,sy,1.5,0,Math.PI*2);
+    cx.fillStyle="rgba(232,168,124,.2)";cx.fill();
+  }
+};
+
+/* 6: MEDIA CONSOLIDATION — Screens absorbed, puppet strings */
+scenes[6]=function(t){
+  cx.fillStyle="#0A0E14";cx.fillRect(0,0,W,H);
+  var oX=W*.65,oY=H*.4;
+
+  // Small screens being pulled toward center
+  var screens=8;
+  for(var si=0;si<screens;si++){
+    var sa=si*(Math.PI*2/screens)+t*.15;
+    var pull=(.5+Math.sin(t*.4+si)*.5);
+    var sr=80+pull*70;
+    var sx=oX+Math.cos(sa)*sr;
+    var sy=oY+Math.sin(sa)*sr*.7;
+    var ss=12-pull*4;
+
+    cx.save();cx.translate(sx,sy);cx.rotate(sa*.3);
+    cx.fillStyle="rgba(82,183,136,"+(0.08+pull*.06)+")";
+    cx.fillRect(-ss,-ss*.7,ss*2,ss*1.4);
+    cx.strokeStyle="rgba(82,183,136,"+(0.12+pull*.08)+")";cx.lineWidth=1;
+    cx.strokeRect(-ss,-ss*.7,ss*2,ss*1.4);
+    // Static noise
+    for(var sn=0;sn<6;sn++){
+      cx.fillStyle="rgba(255,255,255,"+(Math.random()*.05)+")";
+      cx.fillRect(-ss+Math.random()*ss*2,-ss*.7+Math.random()*ss*1.4,ss*.4,1);
+    }
+    cx.restore();
+
+    // Pull lines to center
+    cx.beginPath();cx.moveTo(sx,sy);cx.lineTo(oX,oY);
+    cx.strokeStyle="rgba(232,168,124,"+(0.03+pull*.03)+")";cx.lineWidth=.5;cx.stroke();
+  }
+
+  // Central giant screen
+  cx.fillStyle="rgba(20,24,35,.7)";
+  cx.fillRect(oX-45,oY-32,90,64);
+  cx.strokeStyle="rgba(82,183,136,.2)";cx.lineWidth=1.5;
+  cx.strokeRect(oX-45,oY-32,90,64);
+  drawGlow(oX,oY,60,"rgb(82,183,136)",.08);
+
+  // Puppet strings from top
+  var stringX=[oX-60,oX-20,oX+20,oX+60];
+  stringX.forEach(function(sx,i){
+    cx.beginPath();cx.moveTo(sx,0);
+    cx.quadraticCurveTo(sx+Math.sin(t+i)*10,H*.2,sx+Math.sin(t*.8+i)*5,H*.55);
+    cx.strokeStyle="rgba(232,168,124,"+(0.08+Math.sin(t+i)*.04)+")";
+    cx.lineWidth=.8;cx.stroke();
+  });
+
+  // Puppet hand silhouette at top
+  cx.save();cx.translate(oX,40);
+  cx.fillStyle="rgba(232,168,124,.06)";
+  // Palm
+  cx.fillRect(-25,-5,50,20);
+  // Fingers
+  for(var f=0;f<4;f++){
+    cx.fillRect(-20+f*14,-25+Math.sin(t*1.5+f)*3,8,22);
+  }
+  cx.restore();
+
+  // Silhouette figures being controlled
+  for(var pf=0;pf<4;pf++){
+    drawPerson(oX-60+pf*40,H*.62+Math.sin(t*1.5+pf)*5,1.2,{
+      color:"rgba(255,255,255,"+(0.06+Math.sin(t+pf)*.02)+")",
+      arms:true,
+      armLx:-15+Math.sin(t*2+pf)*8,armLy:-18+Math.sin(t*1.5+pf)*5,
+      armRx:15+Math.sin(t*2+pf+1)*8,armRy:-18+Math.cos(t*1.5+pf)*5
+    });
+  }
+};
+
+/* 7: AI REPLACEMENT — Human dissolving, robot assembling */
+scenes[7]=function(t){
+  cx.fillStyle="#0C0C12";cx.fillRect(0,0,W,H);
+  var oX=W*.35,oY=H*.5;
+
+  // Human figure dissolving into pixels
+  var dissolve=(.5+Math.sin(t*.3)*.5);
+  cx.save();cx.translate(oX-50,oY);
+
+  // Draw human made of particles that drift away
+  for(var py=0;py<25;py++){
+    for(var px=0;px<12;px++){
+      var inBody=false;
+      var bx=px*4-24,by=py*5-60;
+      // Simple body shape check
+      if(py<5&&Math.abs(px-6)<4) inBody=true;// head
+      if(py>=5&&py<7&&Math.abs(px-6)<2) inBody=true;// neck
+      if(py>=7&&py<16&&Math.abs(px-6)<5) inBody=true;// torso
+      if(py>=16&&(Math.abs(px-4)<3||Math.abs(px-8)<3)) inBody=true;// legs
+
+      if(inBody){
+        var drift=dissolve*dissolve;
+        var dx=bx+(Math.sin(t*2+px+py)*drift*40);
+        var dy=by+(Math.cos(t*1.5+px*2+py)*drift*30-drift*20);
+        var a=Math.max(0,.3-drift*.3+Math.sin(px+py)*.05);
+        cx.fillStyle="rgba(82,183,136,"+a+")";
+        cx.fillRect(dx,dy,3,4);
+      }
+    }
+  }
+  cx.restore();
+
+  // Arrow
+  cx.strokeStyle="rgba(232,168,124,.1)";cx.lineWidth=1;
+  cx.setLineDash([3,3]);
+  cx.beginPath();cx.moveTo(oX,oY);cx.lineTo(oX+70,oY);cx.stroke();
+  cx.setLineDash([]);
+
+  // Robot/AI figure assembling
+  var assemble=(.5+Math.sin(t*.3)*.5);
+  cx.save();cx.translate(oX+120,oY);
+
+  // Robot head
+  cx.fillStyle="rgba(140,160,180,"+(assemble*.2)+")";
+  cx.fillRect(-15,-65,30,25);
+  // Eyes — LED
+  cx.fillStyle="rgba(212,114,94,"+(assemble*.4)+")";
+  cx.fillRect(-9,-58,6,4);cx.fillRect(3,-58,6,4);
+  // Body
+  cx.fillStyle="rgba(100,120,140,"+(assemble*.2)+")";
+  cx.fillRect(-18,-38,36,45);
+  // Circuit lines on body
+  cx.strokeStyle="rgba(82,183,136,"+(assemble*.15)+")";cx.lineWidth=.8;
+  for(var cl=0;cl<4;cl++){
+    cx.beginPath();cx.moveTo(-14,-32+cl*10);cx.lineTo(14,-32+cl*10);cx.stroke();
+  }
+  // Arms
+  cx.fillStyle="rgba(120,140,160,"+(assemble*.15)+")";
+  cx.fillRect(-28,-35,8,35);cx.fillRect(20,-35,8,35);
+  // Legs
+  cx.fillRect(-14,8,10,30);cx.fillRect(4,8,10,30);
+
+  cx.restore();
+
+  // Sound wave transitioning from analog to digital
+  cx.beginPath();
+  var waveY=oY+90;
+  for(var wx=0;wx<W*.4;wx+=2){
+    var analog=Math.sin(wx*.03+t*2)*15;
+    var digital=Math.round(analog/5)*5;
+    var mix=wx/(W*.4);
+    var wy=waveY+(analog*(1-mix)+digital*mix);
+    if(wx===0)cx.moveTo(oX-60+wx,wy);else cx.lineTo(oX-60+wx,wy);
+  }
+  cx.strokeStyle="rgba(82,183,136,.12)";cx.lineWidth=1.5;cx.stroke();
+
+  // Microphone in middle
+  cx.fillStyle="rgba(180,180,180,.1)";
+  cx.fillRect(oX+33,oY-30,3,40);
+  cx.beginPath();cx.arc(oX+34,oY-30,8,0,Math.PI*2);cx.fillStyle="rgba(150,150,150,.12)";cx.fill();
+};
+
+/* 8: THE DIVERGENCE — Split screen comparison */
+scenes[8]=function(t){
+  cx.fillStyle="#0A0D10";cx.fillRect(0,0,W,H);
+  var midX=W*.5;
+
+  // Vertical divider with pulse
+  var pulseA=.12+Math.sin(t*1.5)*.04;
+  cx.strokeStyle="rgba(232,168,124,"+pulseA+")";cx.lineWidth=1;
+  cx.setLineDash([6,8]);
+  cx.beginPath();cx.moveTo(midX,H*.08);cx.lineTo(midX,H*.92);cx.stroke();
+  cx.setLineDash([]);
+
+  // LEFT SIDE: RADIO (green — thriving)
+  var lX=W*.25,lY=H*.4;
+
+  // Podcast microphone
+  var micY=lY-40+Math.sin(t*.8)*5;
+  cx.fillStyle="rgba(82,183,136,.2)";
+  cx.fillRect(lX-3,micY+15,6,50);
+  cx.beginPath();cx.arc(lX,micY,14,0,Math.PI*2);
+  cx.fillStyle="rgba(82,183,136,.15)";cx.fill();
+  cx.strokeStyle="rgba(82,183,136,.3)";cx.lineWidth=1.5;cx.stroke();
+  // Mic grid
+  for(var mg=0;mg<5;mg++){
+    cx.beginPath();cx.moveTo(lX-10,micY-8+mg*4);cx.lineTo(lX+10,micY-8+mg*4);
+    cx.strokeStyle="rgba(82,183,136,.12)";cx.lineWidth=.8;cx.stroke();
+  }
+
+  // Sound waves (healthy, expanding)
+  for(var sw=0;sw<4;sw++){
+    var sp=((t*.5+sw*.25)%1);
+    cx.beginPath();cx.arc(lX,micY,18+sp*60,-1,1);
+    cx.strokeStyle="rgba(82,183,136,"+(0.2-sp*.2)+")";cx.lineWidth=1.5;cx.stroke();
+  }
+
+  // Streaming bars (equalizer)
+  for(var eq=0;eq<8;eq++){
+    var eqH=10+Math.abs(Math.sin(t*3+eq*1.5))*35;
+    var eqX=lX-35+eq*10;
+    cx.fillStyle="rgba(82,183,136,"+(0.12+Math.sin(t*2+eq)*.06)+")";
+    cx.fillRect(eqX,lY+80-eqH,7,eqH);
+  }
+
+  // Upward arrow / growth line
+  cx.beginPath();cx.moveTo(lX-60,lY+100);
+  for(var gp=0;gp<60;gp++){
+    cx.lineTo(lX-60+gp*2,lY+100-gp*0.8-Math.sin(gp*.3+t)*5);
+  }
+  cx.strokeStyle="rgba(82,183,136,.18)";cx.lineWidth=2;cx.stroke();
+
+  // Label
+  cx.font="bold 11px monospace";
+  cx.fillStyle="rgba(82,183,136,.35)";
+  cx.fillText("RADIO",lX-18,H*.12);
+  cx.font="9px monospace";cx.fillStyle="rgba(82,183,136,.2)";
+  cx.fillText("ADAPTED",lX-22,H*.15);
+
+  // Spotify/podcast icons floating
+  for(var pi=0;pi<5;pi++){
+    var pa=t*.6+pi*(Math.PI*2/5);
+    var pr=70+Math.sin(t+pi)*15;
+    var px=lX+Math.cos(pa)*pr;
+    var py=lY+Math.sin(pa)*pr*.5;
+    cx.beginPath();cx.arc(px,py,3,0,Math.PI*2);
+    cx.fillStyle="rgba(82,183,136,"+(0.1+Math.sin(t+pi)*.06)+")";cx.fill();
+  }
+
+  // RIGHT SIDE: JOURNALISM (red — declining)
+  var rX=W*.75,rY=H*.4;
+
+  // Newspaper crumbling
+  for(var np=0;np<5;np++){
+    cx.save();
+    var nx=rX-30+np*18+Math.sin(t*.4+np)*8;
+    var ny=rY-50+np*12+Math.cos(t*.3+np)*6;
+    var nRot=(Math.sin(t*.3+np*2)*12+np*5)*Math.PI/180;
+    var nFade=0.12-np*.015;
+    cx.translate(nx,ny);cx.rotate(nRot);
+
+    // Page
+    cx.fillStyle="rgba(245,240,230,"+nFade+")";
+    cx.fillRect(-20,-28,40,56);
+    // Text lines
+    cx.fillStyle="rgba(40,35,30,"+(nFade*.6)+")";
+    for(var tl=0;tl<5;tl++){
+      cx.fillRect(-15,-22+tl*8,25+Math.sin(tl*2)*8,1.5);
+    }
+    // Red X through some
+    if(np>2){
+      cx.strokeStyle="rgba(212,114,94,.15)";cx.lineWidth=1.5;
+      cx.beginPath();cx.moveTo(-18,-25);cx.lineTo(18,25);cx.stroke();
+      cx.beginPath();cx.moveTo(18,-25);cx.lineTo(-18,25);cx.stroke();
+    }
+    cx.restore();
+  }
+
+  // Downward trend line
+  cx.beginPath();cx.moveTo(rX-60,rY+40);
+  for(var dp=0;dp<60;dp++){
+    cx.lineTo(rX-60+dp*2,rY+40+dp*0.9+Math.sin(dp*.4+t)*4);
+  }
+  cx.strokeStyle="rgba(212,114,94,.18)";cx.lineWidth=2;cx.stroke();
+
+  // Layoff counter
+  var layoffCount=Math.floor(((t*1.5)%1)*30000);
+  cx.font="bold 12px monospace";
+  cx.fillStyle="rgba(212,114,94,.15)";
+  cx.fillText("-"+layoffCount.toLocaleString()+" jobs",rX-35,rY+120);
+
+  // Algorithm tentacles reaching in
+  for(var at=0;at<5;at++){
+    var aa=-.8+at*.4+Math.sin(t*.5+at)*.15;
+    cx.beginPath();cx.moveTo(rX+80,rY-60);
+    for(var as=0;as<15;as++){
+      var ar=as*8;
+      cx.lineTo(rX+80+Math.cos(aa+Math.sin(t*.8+as*.2)*.1)*ar*-1,rY-60+Math.sin(aa+Math.sin(t*.8+as*.2)*.1)*ar);
+    }
+    cx.strokeStyle="rgba(212,114,94,"+(0.06+Math.sin(t+at)*.03)+")";cx.lineWidth=1;cx.stroke();
+  }
+
+  // Label
+  cx.font="bold 11px monospace";
+  cx.fillStyle="rgba(212,114,94,.35)";
+  cx.fillText("JOURNALISM",rX-32,H*.12);
+  cx.font="9px monospace";cx.fillStyle="rgba(212,114,94,.2)";
+  cx.fillText("COLLAPSED",rX-28,H*.15);
+
+  // Particles drifting from right to left (talent drain)
+  for(var td=0;td<10;td++){
+    var tdx=rX-40+(((t*.3+td*.1)%1)*(-W*.3));
+    var tdy=rY+Math.sin(t+td*2)*40;
+    cx.beginPath();cx.arc(tdx,tdy,1.5,0,Math.PI*2);
+    cx.fillStyle="rgba(232,168,124,.08)";cx.fill();
+  }
+};
+
+/* 9: THE CRACKDOWN — Press freedom under siege */
+scenes[9]=function(t){
+  cx.fillStyle="#100808";cx.fillRect(0,0,W,H);
+  var oX=W*.5,oY=H*.45;
+
+  // Red warning pulse background
+  var pulseA=.02+Math.sin(t*1.2)*.01;
+  cx.fillStyle="rgba(212,114,94,"+pulseA+")";
+  cx.fillRect(0,0,W,H);
+
+  // Bars/cage descending over press symbols
+  for(var bar=0;bar<12;bar++){
+    var bx=oX-150+bar*28;
+    var descent=Math.min(1,(.3+Math.sin(t*.2+bar*.3)*.3));
+    cx.fillStyle="rgba(212,114,94,"+(0.08+descent*.06)+")";
+    cx.fillRect(bx,0,3,H*descent);
+  }
+
+  // Microphone being crushed/tilting
+  cx.save();
+  cx.translate(oX-80,oY);
+  var tilt=Math.sin(t*.4)*15+10;
+  cx.rotate(tilt*Math.PI/180);
+  // Mic stand
+  cx.fillStyle="rgba(180,180,180,.12)";
+  cx.fillRect(-2,10,4,60);
+  // Mic head
+  cx.beginPath();cx.arc(0,0,12,0,Math.PI*2);
+  cx.fillStyle="rgba(180,180,180,.08)";cx.fill();
+  cx.strokeStyle="rgba(180,180,180,.15)";cx.lineWidth=1.5;cx.stroke();
+  // Red X over mic
+  cx.strokeStyle="rgba(212,114,94,.25)";cx.lineWidth=2.5;
+  cx.beginPath();cx.moveTo(-15,-15);cx.lineTo(15,15);cx.stroke();
+  cx.beginPath();cx.moveTo(15,-15);cx.lineTo(-15,15);cx.stroke();
+  cx.restore();
+
+  // Newspaper being shredded
+  cx.save();cx.translate(oX+80,oY-30);
+  for(var strip=0;strip<8;strip++){
+    var sy=strip*12+Math.sin(t*2+strip)*5;
+    var sx=Math.sin(t*.8+strip*2)*15;
+    var sw=50-strip*3;
+    cx.fillStyle="rgba(245,240,230,"+(0.08-strip*.008)+")";
+    cx.fillRect(sx-sw/2,sy,sw,8);
+    // Text lines on strips
+    cx.fillStyle="rgba(40,35,30,"+(0.06-strip*.005)+")";
+    cx.fillRect(sx-sw/2+4,sy+3,sw*.6,1.5);
+  }
+  cx.restore();
+
+  // "57th" ranking dropping
+  var rankDrop=((t*.15)%1)*H*.6;
+  cx.font="bold 48px monospace";
+  cx.fillStyle="rgba(212,114,94,"+(0.06+Math.sin(t)*.03)+")";
+  cx.fillText("57th",oX-50,H*.15+rankDrop*.15);
+
+  // Press freedom arrow pointing DOWN
+  cx.save();cx.translate(oX,oY+80);
+  cx.beginPath();cx.moveTo(-40,-40);
+  for(var dp=0;dp<40;dp++){
+    cx.lineTo(-40+dp*2,-40+dp*1.2+Math.sin(dp*.5+t)*3);
+  }
+  cx.strokeStyle="rgba(212,114,94,.2)";cx.lineWidth=2.5;cx.stroke();
+  // Arrow head
+  cx.beginPath();cx.moveTo(38,6);cx.lineTo(28,-2);cx.lineTo(32,12);cx.closePath();
+  cx.fillStyle="rgba(212,114,94,.2)";cx.fill();
+
+  // "2002: 17th" to "2025: 57th" label
+  cx.font="9px monospace";
+  cx.fillStyle="rgba(255,255,255,.15)";
+  cx.fillText("2002: 17th",-52,-44);
+  cx.fillStyle="rgba(212,114,94,.25)";
+  cx.fillText("2025: 57th",22,14);
+  cx.restore();
+
+  // Phone/TikTok icon (independent journalism surviving)
+  cx.save();cx.translate(oX-20,oY-100);
+  // Phone outline
+  cx.strokeStyle="rgba(82,183,136,.2)";cx.lineWidth=1.5;
+  cx.beginPath();
+  cx.moveTo(-12,-20);cx.arcTo(12,-20,12,20,3);cx.arcTo(12,20,-12,20,3);
+  cx.arcTo(-12,20,-12,-20,3);cx.arcTo(-12,-20,12,-20,3);
+  cx.stroke();
+  // Screen glow
+  cx.fillStyle="rgba(82,183,136,.04)";cx.fillRect(-10,-17,20,34);
+  // Play button
+  cx.beginPath();cx.moveTo(-4,-6);cx.lineTo(-4,6);cx.lineTo(6,0);cx.closePath();
+  cx.fillStyle="rgba(82,183,136,"+(0.15+Math.sin(t*2)*.08)+")";cx.fill();
+  cx.restore();
+
+  // Maple leaf (Canada protecting press)
+  cx.save();cx.translate(oX+30,oY-100);
+  cx.font="20px serif";
+  cx.fillStyle="rgba(212,50,50,"+(0.12+Math.sin(t*1.5)*.05)+")";
+  cx.fillText("\u{1F341}",-10,8);
+  // Shield outline around it
+  cx.beginPath();cx.moveTo(0,-18);cx.quadraticCurveTo(20,-10,18,8);
+  cx.quadraticCurveTo(10,22,0,28);cx.quadraticCurveTo(-10,22,-18,8);
+  cx.quadraticCurveTo(-20,-10,0,-18);
+  cx.strokeStyle="rgba(82,183,136,.15)";cx.lineWidth=1;cx.stroke();
+  cx.restore();
+
+  // Oligarch puppeteer silhouettes at top
+  for(var oli=0;oli<3;oli++){
+    var ox=oX-60+oli*60;
+    // Suit silhouette
+    cx.fillStyle="rgba(232,168,124,.04)";
+    cx.beginPath();cx.arc(ox,35,8,0,Math.PI*2);cx.fill();
+    cx.fillRect(ox-8,43,16,20);
+    // Strings going down to media symbols
+    cx.strokeStyle="rgba(232,168,124,"+(0.04+Math.sin(t+oli)*.02)+")";
+    cx.lineWidth=.5;
+    cx.beginPath();cx.moveTo(ox,63);
+    cx.quadraticCurveTo(ox+Math.sin(t*.8+oli)*20,oY*.6,oX-80+oli*80,oY-10);
+    cx.stroke();
+  }
+
+  // Floating "BANNED" "ARRESTED" "DEFUNDED" labels
+  var labels=["BANNED","ARRESTED","DEFUNDED","BOUGHT","SUED"];
+  labels.forEach(function(lbl,i){
+    var lx=oX-120+((t*.12+i*.2)%1)*240;
+    var ly=oY+40+i*18+Math.sin(t+i*2)*8;
+    cx.font="bold 8px monospace";
+    cx.fillStyle="rgba(212,114,94,"+(0.08+Math.sin(t*1.5+i)*.04)+")";
+    cx.fillText(lbl,lx,ly);
+  });
+};
+
+/* 10: TRUTH QUESTION — Two paths, scale tipping, eye with binary */
+scenes[10]=function(t){
+  cx.fillStyle="#0E0E0E";cx.fillRect(0,0,W,H);
+  var oX=W*.5,oY=H*.4;
+
+  // Two diverging paths
+  cx.save();cx.translate(oX,oY+50);
+
+  // Left path — bright (truth)
+  cx.beginPath();cx.moveTo(0,0);
+  cx.quadraticCurveTo(-80,60,-180,150);
+  cx.strokeStyle="rgba(82,183,136,.15)";cx.lineWidth=3;cx.stroke();
+  drawGlow(-180,150,50,"rgb(82,183,136)",.1);
+  cx.font="10px monospace";cx.fillStyle="rgba(82,183,136,.2)";
+  cx.fillText("TRUTH",-195,170);
+
+  // Right path — dark/glitchy (comfort)
+  cx.beginPath();cx.moveTo(0,0);
+  cx.quadraticCurveTo(80,60,180,150);
+  cx.strokeStyle="rgba(212,114,94,.15)";cx.lineWidth=3;cx.stroke();
+  drawGlow(180,150,50,"rgb(212,114,94)",.08);
+  cx.fillStyle="rgba(212,114,94,.2)";
+  cx.fillText("COMFORT",155,170);
+
+  // Glitch on comfort path
+  for(var gl=0;gl<5;gl++){
+    if(Math.sin(t*8+gl*3)>.7){
+      cx.fillStyle="rgba(212,114,94,.08)";
+      cx.fillRect(120+Math.random()*80,100+Math.random()*60,20+Math.random()*30,2);
+    }
+  }
+  cx.restore();
+
+  // Giant rotating question mark
+  cx.save();cx.translate(oX,oY-40);cx.rotate(Math.sin(t*.5)*.1);
+  cx.font="bold 80px Georgia,serif";
+  cx.fillStyle="rgba(232,168,124,.06)";
+  cx.fillText("?",-22,30);
+  cx.restore();
+
+  // Balance scale
+  cx.save();cx.translate(oX,oY-80);
+  // Fulcrum
+  cx.beginPath();cx.moveTo(-8,15);cx.lineTo(8,15);cx.lineTo(0,0);cx.closePath();
+  cx.fillStyle="rgba(180,180,180,.12)";cx.fill();
+  // Beam — tilting
+  var tilt=Math.sin(t*.6)*8;
+  cx.save();cx.rotate(tilt*Math.PI/180);
+  cx.beginPath();cx.moveTo(-60,0);cx.lineTo(60,0);
+  cx.strokeStyle="rgba(180,180,180,.15)";cx.lineWidth=2;cx.stroke();
+  // Pans
+  cx.beginPath();cx.arc(-60,0,12,0,Math.PI);cx.strokeStyle="rgba(82,183,136,.15)";cx.stroke();
+  cx.beginPath();cx.arc(60,0,12,0,Math.PI);cx.strokeStyle="rgba(212,114,94,.15)";cx.stroke();
+  cx.restore();cx.restore();
+
+  // Eye with binary reflection
+  cx.save();cx.translate(oX,oY+120);
+  cx.beginPath();
+  cx.moveTo(-50,0);cx.quadraticCurveTo(0,-22,50,0);cx.quadraticCurveTo(0,22,-50,0);
+  cx.strokeStyle="rgba(232,168,124,.12)";cx.lineWidth=1.5;cx.stroke();
+  cx.beginPath();cx.arc(0,0,10,0,Math.PI*2);
+  cx.strokeStyle="rgba(232,168,124,.15)";cx.stroke();
+  // Binary in iris
+  cx.font="6px monospace";cx.fillStyle="rgba(82,183,136,.2)";
+  for(var bi=0;bi<3;bi++){
+    cx.fillText(Math.sin(t+bi)>.5?"101":"010",-8,-3+bi*5);
+  }
+  cx.restore();
+};
+
+/* 11: FULL CIRCLE — Circular timeline, icons, spiral */
+scenes[11]=function(t){
+  cx.fillStyle="#0A140E";cx.fillRect(0,0,W,H);
+  var oX=W*.5,oY=H*.42;
+  var R=Math.min(W,H)*.3;
+
+  // Rotating outer ring
+  cx.save();cx.translate(oX,oY);
+
+  // Spiral connecting all eras
+  cx.beginPath();
+  for(var sp=0;sp<720;sp++){
+    var sa=(sp/720)*Math.PI*4+t*.3;
+    var sr=10+sp*.22;
+    if(sr>R+20)break;
+    var sx=Math.cos(sa)*sr;
+    var sy=Math.sin(sa)*sr;
+    if(sp===0)cx.moveTo(sx,sy);else cx.lineTo(sx,sy);
+  }
+  cx.strokeStyle="rgba(82,183,136,.06)";cx.lineWidth=1;cx.stroke();
+
+  // Era icons around circle
+  var eras=[
+    {icon:"\u260E",label:"1890s",c:"#52B788"},// telephone
+    {icon:"\u2623",label:"1920s",c:"#E8A87C"},// radio (using trefoil as placeholder)
+    {icon:"\u270E",label:"1950s",c:"#52B788"},// pen
+    {icon:"\u25C9",label:"2004",c:"#D4725E"},// eye
+    {icon:"\u2694",label:"2016",c:"#D4725E"},// crossed swords
+    {icon:"\u2602",label:"2020",c:"#E8A87C"},// umbrella (tribe)
+    {icon:"\u265B",label:"2019",c:"#E8A87C"},// chess queen
+    {icon:"\u2699",label:"2024",c:"#52B788"},// gear
+    {icon:"\u2194",label:"2020s",c:"#E8A87C"},// divergence
+    {icon:"\u2718",label:"2025",c:"#D4725E"},// crackdown
+    {icon:"?",label:"2026",c:"#D4725E"},// question
+    {icon:"\u221E",label:"\u221E",c:"#52B788"}// infinity
+  ];
+
+  eras.forEach(function(e,i){
+    var ea=i*(Math.PI*2/eras.length)-Math.PI/2+t*.08;
+    var ex=Math.cos(ea)*R;
+    var ey=Math.sin(ea)*R;
+
+    // Node circle
+    var active=i===Math.floor((t*.3)%eras.length);
+    cx.beginPath();cx.arc(ex,ey,active?16:12,0,Math.PI*2);
+    cx.fillStyle=active?e.c+"40":e.c+"15";cx.fill();
+    cx.strokeStyle=e.c+"40";cx.lineWidth=1;cx.stroke();
+
+    if(active){var gc2=e.c==="#52B788"?"rgb(82,183,136)":e.c==="#D4725E"?"rgb(212,114,94)":"rgb(232,168,124)";drawGlow(ex+oX,ey+oY,30,gc2,.15)}
+
+    // Icon
+    cx.font="14px serif";
+    cx.fillStyle=e.c+(active?"80":"35");
+    cx.fillText(e.icon,ex-7,ey+5);
+
+    // Label
+    cx.font="7px monospace";
+    cx.fillStyle="rgba(255,255,255,"+(active?.3:.1)+")";
+    cx.fillText(e.label,ex-12,ey+24);
+
+    // Connection to next
+    var nextI=(i+1)%eras.length;
+    var na=nextI*(Math.PI*2/eras.length)-Math.PI/2+t*.08;
+    cx.beginPath();cx.moveTo(ex,ey);
+    cx.lineTo(Math.cos(na)*R,Math.sin(na)*R);
+    cx.strokeStyle="rgba(82,183,136,.05)";cx.lineWidth=.5;cx.stroke();
+  });
+
+  // Center label
+  cx.font="9px monospace";
+  cx.fillStyle="rgba(232,168,124,.15)";
+  cx.fillText("SCALE IS",-22,-6);
+  cx.fillText("EVERYTHING",-28,6);
+
+  cx.restore();
+
+  // Converging particles
+  for(var cp=0;cp<20;cp++){
+    var ca=t*.4+cp*(Math.PI*2/20);
+    var cr=R+40+Math.sin(t+cp)*20;
+    var cpx=oX+Math.cos(ca)*cr;
+    var cpy=oY+Math.sin(ca)*cr;
+    cx.beginPath();cx.arc(cpx,cpy,1.5,0,Math.PI*2);
+    cx.fillStyle="rgba(82,183,136,.15)";cx.fill();
+  }
+};
+
+var cur=0,busy=false;
+
+/* ── RENDER SLIDE ── */
+function renderSlide(idx){
+  var s=S[idx],el=document.getElementById("SL");
+  var ac=s.al==="r"?"r":s.al==="ct"?"ct":"";
+  el.className="sl";
+  el.innerHTML='<div class="sc '+ac+'">'+
+    '<div class="era">'+s.era+'</div>'+
+    '<div class="yr">'+s.yr+'</div>'+
+    '<h1 class="sttl">'+s.ttl+'</h1>'+
+    '<p class="sbod">'+s.body+'</p>'+
+    '<p class="rq">'+s.rq+'</p>'+
+    '<p class="src">'+s.src+'</p></div>';
+  void el.offsetWidth;
+  el.className="sl on";
+
+  var dots=document.querySelectorAll(".dt");
+  for(var i=0;i<dots.length;i++) dots[i].className=i===idx?"dt a":"dt";
+  document.getElementById("CT").textContent=(idx+1)+"/"+S.length;
+  document.getElementById("PB").disabled=idx===0;
+  document.getElementById("NB").disabled=idx===S.length-1;
+
+  var bg=document.getElementById("BG");
+  bg.textContent=s.badge;bg.className="badge on";
+  setTimeout(function(){bg.className="badge"},2500);
+}
+
+function go(dir){
+  if(busy)return;var next=cur+dir;
+  if(next<0||next>=S.length)return;
+  busy=true;cur=next;
+  document.getElementById("SL").className="sl";
+  setTimeout(function(){renderSlide(cur);setTimeout(function(){busy=false},400)},400);
+}
+
+/* ── NAV ── */
+var dotsEl=document.getElementById("DTS");
+for(var di=0;di<S.length;di++){
+  var dot=document.createElement("button");dot.className="dt"+(di===0?" a":"");
+  dot.setAttribute("data-i",di);
+  dot.onclick=function(){var idx=parseInt(this.getAttribute("data-i"));if(busy||idx===cur)return;busy=true;cur=idx;
+  document.getElementById("SL").className="sl";setTimeout(function(){renderSlide(cur);setTimeout(function(){busy=false},400)},400)};
+  dotsEl.appendChild(dot);
+}
+document.getElementById("PB").onclick=function(){go(-1)};
+document.getElementById("NB").onclick=function(){go(1)};
+document.addEventListener("keydown",function(e){if(e.key==="ArrowRight"||e.key===" ")go(1);if(e.key==="ArrowLeft")go(-1)});
+
+/* ── MAIN LOOP ── */
+renderSlide(0);
+var prev=performance.now();
+function loop(){
+  requestAnimationFrame(loop);
+  var now=performance.now();
+  var dt=Math.min((now-prev)/1000,.05);
+  prev=now;T+=dt;
+  scenes[cur](T);
+}
+loop();
+
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Web: Social Media to Tech Fascism</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:system-ui,-apple-system,sans-serif;background:#080A0F;color:#fff;overflow:hidden;height:100vh;width:100vw}
+canvas{position:fixed;inset:0;z-index:1;cursor:grab}
+canvas:active{cursor:grabbing}
+
+#info{position:fixed;top:0;right:0;width:380px;max-height:100vh;z-index:100;background:rgba(8,10,15,.96);border-left:1px solid rgba(82,183,136,.1);padding:28px 24px;overflow-y:auto;transform:translateX(100%);transition:transform .35s cubic-bezier(.4,0,.2,1);backdrop-filter:blur(20px)}
+#info.open{transform:translateX(0)}
+#info .close{position:absolute;top:14px;right:14px;width:28px;height:28px;border-radius:50%;border:1px solid rgba(255,255,255,.1);background:0 0;color:#fff;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+#info .close:hover{background:rgba(255,255,255,.05)}
+#info .tag{font-family:monospace;font-size:9px;letter-spacing:2px;text-transform:uppercase;color:#52B788;margin-bottom:6px}
+#info h2{font-size:18px;font-weight:600;margin-bottom:6px;line-height:1.3}
+#info .sub{font-size:11px;color:rgba(255,255,255,.3);margin-bottom:14px;font-family:monospace}
+#info p{font-size:13px;line-height:1.7;color:rgba(255,255,255,.55);margin-bottom:12px}
+#info p strong{color:#E8A87C}
+#info .conn{font-size:11px;color:rgba(255,255,255,.3);border-top:1px solid rgba(255,255,255,.05);padding-top:10px;margin-top:10px}
+#info .conn span{color:#52B788;cursor:pointer}
+#info .conn span:hover{text-decoration:underline}
+#info .src{font-size:9px;color:rgba(255,255,255,.18);font-family:monospace;margin-top:12px;line-height:1.5;border-top:1px solid rgba(255,255,255,.04);padding-top:10px}
+
+.title-bar{position:fixed;top:18px;left:24px;z-index:50;pointer-events:none}
+.title-bar h1{font-size:16px;font-weight:600;background:linear-gradient(135deg,#52B788,#E8A87C);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.title-bar p{font-size:10px;color:rgba(255,255,255,.25);font-family:monospace;letter-spacing:1px;margin-top:4px}
+
+.legend{position:fixed;bottom:18px;left:24px;z-index:50;display:flex;gap:14px;flex-wrap:wrap}
+.leg-item{display:flex;align-items:center;gap:5px;font-size:10px;color:rgba(255,255,255,.3);font-family:monospace}
+.leg-dot{width:8px;height:8px;border-radius:50%}
+
+.hint{position:fixed;bottom:18px;right:24px;z-index:50;font-family:monospace;font-size:10px;color:rgba(255,255,255,.15);text-align:right}
+
+.zoom-ctrl{position:fixed;top:18px;right:24px;z-index:50;display:flex;gap:6px}
+.zoom-ctrl button{width:30px;height:30px;border-radius:8px;border:1px solid rgba(82,183,136,.15);background:rgba(8,10,15,.8);color:#52B788;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.zoom-ctrl button:hover{background:rgba(82,183,136,.1)}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+
+<div class="title-bar">
+  <h1>The Web: From Social Media to Tech Fascism</h1>
+  <p>Click any node to explore connections &middot; Drag to pan &middot; Scroll to zoom</p>
+</div>
+
+<div class="zoom-ctrl" id="zoomCtrl">
+  <button onclick="zoomIn()">+</button>
+  <button onclick="zoomOut()">&minus;</button>
+  <button onclick="resetView()">&#8634;</button>
+</div>
+
+<div class="legend">
+  <div class="leg-item"><div class="leg-dot" style="background:#D4725E"></div>Power Players</div>
+  <div class="leg-item"><div class="leg-dot" style="background:#52B788"></div>Infrastructure</div>
+  <div class="leg-item"><div class="leg-dot" style="background:#E8A87C"></div>Policy / Projects</div>
+  <div class="leg-item"><div class="leg-dot" style="background:#7B8CDE"></div>Mechanisms</div>
+  <div class="leg-item"><div class="leg-dot" style="background:#C084FC"></div>Outcomes</div>
+</div>
+
+<div class="hint">Scroll to zoom &middot; Drag to pan<br>Click nodes for details</div>
+
+<div id="info">
+  <button class="close" onclick="closeInfo()">&times;</button>
+  <div class="tag" id="iTag"></div>
+  <h2 id="iTitle"></h2>
+  <div class="sub" id="iSub"></div>
+  <div id="iBody"></div>
+  <div class="conn" id="iConn"></div>
+  <div class="src" id="iSrc"></div>
+</div>
+
+<script>
+(function(){
+"use strict";
+
+var cv=document.getElementById("cv"),cx=cv.getContext("2d");
+var W,H,dpr;
+function resize(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;cv.style.width=W+"px";cv.style.height=H+"px";cx.setTransform(dpr,0,0,dpr,0,0)}
+resize();addEventListener("resize",resize);
+
+/* ── CAMERA ── */
+var camX=0,camY=0,zoom=0.72,targetZoom=0.72;
+var dragging=false,dragStartX,dragStartY,dragCamX,dragCamY;
+
+/* ── NODE DATA ── */
+/* Categories: P=power players, I=infrastructure, E=policy, M=mechanisms, O=outcomes */
+var NODES=[
+// POWER PLAYERS (red)
+{id:"musk",label:"Elon Musk",cat:"P",x:-200,y:-180,r:22,
+tag:"POWER PLAYER",sub:"CEO Tesla/SpaceX, Owner X, PayPal Mafia, former DOGE head",
+body:"<p>Converted Twitter/X into an <strong>ideological accelerant</strong>. Interfered in elections across multiple countries \u2014 endorsed Germany's AfD, amplified Hungary's Orb\u00e1n, backed Argentina's Milei, and pushed Greenland acquisition.</p><p>Member of the <strong>PayPal Mafia</strong> alongside Thiel and Sacks. Used Starlink infrastructure as geopolitical leverage in Ukraine. Publicly feuded with Trump over spending bill before reconciliation.</p>",
+conn:["thiel","sacks","palantir","x_algo","greenland","praxis","bots","bigtech_gov"],
+src:"Euronews (2025). Foreign interference and the Musk effect. \u00B7 The Bulwark (2024). Musk, Sacks, and Isolationism."},
+
+{id:"thiel",label:"Peter Thiel",cat:"P",x:-80,y:-280,r:20,
+tag:"POWER PLAYER",sub:"Palantir co-founder, Pronomos Capital anchor, Epstein's $40M, Founders Fund",
+body:"<p>Co-founded <strong>Palantir</strong> (CIA-funded, now powering Gaza AI kill chain). Received <strong>$40 million from Jeffrey Epstein</strong> in 2005 \u2014 money that seeded the surveillance empire. Net worth: $27.5 billion.</p><p><strong>Pronomos Capital</strong>: Thiel is anchor investor in this VC fund (est. 2019, $13.3M+ raised) dedicated to building charter cities worldwide. Founded by <strong>Patri Friedman</strong> (grandson of Milton Friedman). Co-investors: Marc Andreessen, Balaji Srinivasan, Roger Ver. Flagship project: <strong>Pr\u00f3spera</strong>. Also backing Itana (Nigeria), and Praxis ($525M raised, investors include Thiel).</p><p>Pronomos envisions <strong>'crowd choice in governance providers'</strong> \u2014 startup cities, seasteads, eventually space colonies. Their motto: <strong>'the city is the product.'</strong></p><p>Funded JD Vance's Senate bid ($15M). First Silicon Valley billionaire to back Trump (2016). Bilderberg attendee. Brazilian press calls him <strong>'the most dangerous non-state figure in the world.'</strong></p>",
+conn:["palantir","prospera","sacks","musk","network_states","cal_forever"],
+src:"Wikipedia: Peter Thiel. \u00B7 Pronomos.vc. \u00B7 Mother Jones (2024). \u00B7 InsideHook (2025)."},
+
+{id:"sacks",label:"David Sacks",cat:"P",x:-320,y:-100,r:18,
+tag:"POWER PLAYER",sub:"Trump AI/Crypto Czar, PayPal Mafia, Craft Ventures, All-In Podcast",
+body:"<p>Appointed <strong>White House AI and Crypto Czar</strong>. Maintains 449 investments in AI companies while crafting AI policy. Ethics waivers described as <strong>'sham waivers'</strong> by government ethics experts.</p><p>Pushed to dismantle state AI regulations. Co-hosts All-In podcast shaping tech-political narrative. Craft Ventures invested in Musk's xAI.</p>",
+conn:["musk","thiel","ai_replace","mar_lago"],
+src:"NPR (2025). Sacks under fire over AI investments. \u00B7 Fortune (2025). Competency without conflict."},
+
+{id:"balaji",label:"Balaji Srinivasan",cat:"P",x:280,y:-220,r:18,
+tag:"THEORIST / ARCHITECT",sub:"'The Network State' author. Pronomos Capital. Gray Tribe. 'No Blues should be welcomed.'",
+body:"<p>Wrote <strong>The Network State</strong> (2022) \u2014 the theoretical blueprint for replacing nation-states with tech-governed jurisdictions. Investor in Pr\u00f3spera. Former CTO of Coinbase. Advisor to Pronomos Capital.</p><p>In leaked recordings documented by journalist Gil Duran (<strong>The Nerd Reich</strong>), Srinivasan outlined a color-coded political system: <strong>'Grays'</strong> (tech elite), <strong>'Reds'</strong> (Republicans, welcomed as allies), and <strong>'Blues'</strong> (liberals, to be purged). His words: <strong>'No Blues should be welcomed there.'</strong></p><p>Proposed screening police officers for political loyalty, showing <strong>anti-Blue propaganda films</strong>, and paying ideologically 'wrong' cops to retire. Compared his system to <strong>Bloods vs. Crips</strong> gang warfare.</p><p>On Musk's Twitter takeover: <strong>'Elon captures Twitter and then, at one stroke, wipes out millions of Blues' status by wiping out the Blue Checks'</strong> \u2014 then described how a government could be reformed in the same manner.</p><p>Steve Bannon called the network state the key to understanding what's happening: <strong>'They're not weird. They're radicals.'</strong></p>",
+conn:["network_states","prospera","nsnodes","praxis","cal_forever","crypto_gov"],
+src:"The New Republic (2024). The Tech Baron Seeking to Purge SF. \u00B7 The Nerd Reich (2025). Gil Duran. \u00B7 Srinivasan (2022). The Network State."},
+
+// INFRASTRUCTURE (green)
+{id:"palantir",label:"Palantir (Thiel/Karp)",cat:"I",x:-180,y:-20,r:22,
+tag:"SURVEILLANCE \u2192 WARFARE",sub:"CIA-seeded. ICE contracts ($287M). Israel 'strategic partnership'. Gaza AI kill chain.",
+body:"<p>Founded with <strong>CIA In-Q-Tel funding</strong>. In January 2024, signed a <strong>'strategic partnership' with Israel's Ministry of Defense</strong> for 'war-related missions.' CEO Karp held the board meeting in Tel Aviv 'in solidarity.'</p><p>Palantir's AI platforms power <strong>Lavender</strong> (generates kill lists of tens of thousands of targets), <strong>Gospel</strong> (building targeting), and <strong>Where's Daddy</strong> (alerts when a target enters their family home, then bombs the building). UN Special Rapporteur Albanese found 'reasonable grounds' Palantir is complicit in war crimes.</p><p>Karp's response to accusations of killing Palestinians: <strong>'Mostly terrorists, that's true.'</strong></p><p>Also powers the <strong>Gaza Civil-Military Coordination Center</strong> (US military compound) and Trump's post-war Gaza plan. $287M in ICE contracts for deportation infrastructure. Now positioning for <strong>'Alternative Safe Communities'</strong> \u2014 fenced, AI-monitored compounds for displaced Palestinians.</p><p>Market cap exceeds <strong>$50 billion</strong> in 2025. Revenue $2.23B in 2023. In June 2025, senior executives were <strong>sworn in as Army Reserve lieutenant colonels</strong>.</p>",
+conn:["thiel","data_collect","darpa_fb","epstein","gaza","bigtech_gov"],
+src:"The Nation (2024). \u00B7 +972 Magazine. \u00B7 UN Special Rapporteur Albanese. \u00B7 AFSC Investigate. \u00B7 PassBlue (2025)."},
+
+{id:"x_algo",label:"X / Twitter Algorithm",cat:"I",x:-380,y:-260,r:16,
+tag:"INFORMATION INFRASTRUCTURE",sub:"Algorithmic amplification, bot ecosystem, content moderation gutted",
+body:"<p>After Musk's acquisition, X <strong>gutted content moderation</strong> and reinstated banned accounts. The algorithm now amplifies engagement \u2014 which means amplifying outrage, conspiracy, and tribal content.</p><p>Studies show <strong>20% of social media discourse is bot-generated</strong>. During Trump's first impeachment, bots representing less than 1% of users posted over 30% of political content.</p>",
+conn:["musk","bots","tribal","cambridge"],
+src:"Nature Scientific Reports (2025). Bot characteristics. \u00B7 GWU (2023). Bots and political discussions."},
+
+{id:"darpa_fb",label:"DARPA \u2192 Facebook",cat:"I",x:80,y:-80,r:18,
+tag:"INTELLIGENCE \u2192 SOCIAL MEDIA",sub:"LifeLog killed Feb 4, 2004. Facebook launched same day.",
+body:"<p>DARPA's LifeLog program \u2014 designed to <strong>catalog every aspect of human digital existence</strong> \u2014 was shut down on February 4, 2004. That same day, Zuckerberg launched The Facebook.</p><p>The CIA's <strong>In-Q-Tel had invested in social media data-mining since 1999</strong>. Whether coincidence or design, the infrastructure for mass population surveillance was built.</p>",
+conn:["palantir","data_collect","cambridge","epstein"],
+src:"Shachtman (2004). WIRED. \u00B7 Fortune (2025). In-Q-Tel."},
+
+// POLICY / PROJECTS (amber)
+{id:"project2025",label:"Project 2025",cat:"E",x:180,y:100,r:18,
+tag:"POLICY BLUEPRINT",sub:"Heritage Foundation \u2014 restructuring executive power",
+body:"<p>A 920-page blueprint by the Heritage Foundation for <strong>consolidating executive power</strong>. Targets immigration, DEI programs, environmental regulations, and federal agencies.</p><p>Serves as the policy backbone connecting <strong>Project Esther, charter cities, and deregulation zones</strong> into a coherent governance-replacement framework.</p>",
+conn:["project_esther","freedom_cities","prospera","mar_lago","big_bill"],
+src:"Heritage Foundation (2023). Project 2025 Mandate."},
+
+{id:"project_esther",label:"Project Esther",cat:"E",x:340,y:60,r:16,
+tag:"CENSORSHIP BLUEPRINT",sub:"Heritage Foundation \u2014 criminalizing dissent under 'antisemitism'",
+body:"<p>Published October 2024 by Heritage Foundation. Described as combating antisemitism, but <strong>does not address right-wing antisemitism at all</strong>. Instead targets pro-Palestinian activism, universities, and progressive organizations.</p><p>By May 2025, the Trump administration had <strong>acted on more than half of its proposals</strong>: revoking 300+ student visas, pulling university funding, surveilling campus activism. No major Jewish organizations endorsed it.</p>",
+conn:["project2025","data_collect","x_algo"],
+src:"Wikipedia: Project Esther. \u00B7 Snopes (2025). \u00B7 NYT (2025)."},
+
+{id:"mar_lago",label:"Mar-a-Lago Accord",cat:"E",x:0,y:220,r:17,
+tag:"FINANCIAL RESTRUCTURING",sub:"Stephen Miran proposal \u2014 restructuring US debt, weakening dollar",
+body:"<p>Proposed by Trump's CEA Chair Stephen Miran. A plan to <strong>restructure US Treasury debt and deliberately weaken the dollar</strong> to boost exports. Allied nations would be pressured to accept longer-term bonds.</p><p>After 'Liberation Day' tariffs in April 2025, Japan and China <strong>sold ~$40 billion in Treasuries</strong>. The accord would further erode the dollar's reserve currency status \u2014 which is exactly what crypto advocates want.</p>",
+conn:["sacks","dollar_fall","prospera","network_states"],
+src:"East Asia Forum (2025). Mar-a-Lago Accord uncertainty. \u00B7 Econbrowser (2025)."},
+
+{id:"prospera",label:"Pr\u00f3spera ZEDE",cat:"E",x:400,y:-100,r:19,
+tag:"CHARTER CITY / CORPORATE STATE",sub:"Roat\u00e1n, Honduras \u2014 Thiel, Balaji, Coinbase backed",
+body:"<p>A <strong>private charter city</strong> on Roat\u00e1n, Honduras, operating under its own laws, courts, and tax system (1% income tax, Bitcoin legal tender). Backed by <strong>Thiel, Balaji, Marc Andreessen via Pronomos Capital</strong>.</p><p>When Honduras repealed ZEDEs in 2022, Pr\u00f3spera filed a <strong>$10.775 billion ICSID claim</strong> \u2014 one-third of Honduras's GDP. The former president who enabled ZEDEs (Hern\u00e1ndez) was convicted of trafficking 400 tons of cocaine, then <strong>pardoned by Trump in December 2025</strong>.</p><p>In January 2025, <strong>Coinbase CEO Brian Armstrong</strong> publicly backed Pr\u00f3spera. The new Honduran president Asfura, backed by Trump, may restore ZEDE protections.</p>",
+conn:["thiel","balaji","network_states","freedom_cities","dollar_fall","honduras"],
+src:"Wikipedia: Pr\u00f3spera. \u00B7 21st Century Wire (2026). \u00B7 ColombiOne (2026)."},
+
+{id:"freedom_cities",label:"Freedom Cities / SEZs",cat:"E",x:250,y:220,r:15,
+tag:"DEREGULATED ZONES",sub:"Trump proposal \u2014 special economic zones on US federal land",
+body:"<p>In 2024-25, groups connected to Trump pushed for <strong>Freedom Cities on US federal land</strong> \u2014 zones with dramatically relaxed oversight. The same deregulatory model exported to Honduras via Pr\u00f3spera, now brought home.</p><p>The Frontier Foundation supports these as Special Economic Zones. <strong>WIRED reported 'Startup City' groups meeting Trump officials</strong> to push approval.</p>",
+conn:["project2025","prospera","network_states","praxis"],
+src:"WIRED (2025). Startup City groups meet Trump officials. \u00B7 21st Century Wire (2026)."},
+
+{id:"greenland",label:"Greenland Acquisition",cat:"E",x:-420,y:60,r:14,
+tag:"RESOURCE / TERRITORY PLAY",sub:"Rare earth minerals, Arctic routes, data center hub",
+body:"<p>Trump's push to acquire Greenland isn't just geopolitics \u2014 Silicon Valley financiers envision a <strong>libertarian tech hub with AI labs, massive data centers, and minimal regulatory oversight</strong>.</p><p>Greenland holds vast <strong>rare earth minerals</strong> essential for AI hardware, Arctic shipping routes, and strategic position between continents. The same billionaire ideologues behind charter cities are planning here too.</p>",
+conn:["musk","freedom_cities","network_states"],
+src:"21st Century Wire (2026). Honduras to Greenland."},
+
+// MECHANISMS (blue)
+{id:"cambridge",label:"Cambridge Analytica",cat:"M",x:-100,y:120,r:17,
+tag:"MANIPULATION MECHANISM",sub:"87M profiles harvested \u2014 psychographic micro-targeting",
+body:"<p>Harvested <strong>87 million Facebook profiles</strong> without consent. Built psychographic profiles to <strong>micro-target political messaging</strong> during Brexit and 2016 US election.</p><p>This proved the model: social media data + behavioral psychology = <strong>programmable democracy</strong>. The technique didn't die with Cambridge Analytica \u2014 it was absorbed into standard practice.</p>",
+conn:["darpa_fb","data_collect","bots","tribal","epstein"],
+src:"Isaak & Hanna (2018). IEEE. \u00B7 Hall (2022)."},
+
+{id:"bots",label:"Bot Farms / AI Bots",cat:"M",x:-300,y:140,r:18,
+tag:"AMPLIFICATION MECHANISM",sub:"20% of political discourse \u2014 53.5% of all internet traffic in 2025",
+body:"<p><strong>20% of social media political discourse is bot-generated</strong> (Nature, 2025). During Trump's impeachment, bots were <1% of users but produced 30%+ of content.</p><p>As of 2025, <strong>bot traffic surpassed human traffic at 53.5%</strong> of all internet activity. 37% are malicious bots. Bots concentrate on societal fault lines: gender, race, politics.</p><p>Russian bot farms operated at industrial scale during 2016 and 2020 elections. The Internet Research Agency in St. Petersburg employed hundreds of people operating thousands of fake accounts.</p>",
+conn:["x_algo","cambridge","tribal","ai_replace","election"],
+src:"Nature Scientific Reports (2025). \u00B7 Imperva Bad Bot Report (2024). \u00B7 GWU (2023)."},
+
+{id:"data_collect",label:"Mass Data Collection",cat:"M",x:60,y:40,r:16,
+tag:"SURVEILLANCE MECHANISM",sub:"Every click, search, location, purchase, relationship mapped",
+body:"<p>The convergence of social media, smartphones, and AI creates <strong>the most comprehensive surveillance apparatus in human history</strong>. Every click, search, location, purchase, and social connection is captured.</p><p>This data feeds Palantir's Gotham, Cambridge Analytica-style targeting, algorithmic curation, and predictive policing. <strong>WEF's 2030 agenda</strong> proposes digital IDs tied to this data infrastructure.</p>",
+conn:["darpa_fb","palantir","cambridge","wef","ai_replace","surveillance"],
+src:"WEF (2025). Global Risks Report. \u00B7 Isaak & Hanna (2018). IEEE."},
+
+{id:"tribal",label:"Networked Tribalism",cat:"M",x:-200,y:260,r:15,
+tag:"SOCIAL MECHANISM",sub:"Robb: empathy triggers forge instant tribal kinship via shared enemies",
+body:"<p>John Robb argues networked tribalism has <strong>replaced national cohesion</strong>. Online tribes bond not over shared identity but over <strong>a shared enemy</strong>.</p><p>Empathy triggers \u2014 emotionally charged content \u2014 forge instant kinship among millions and mobilize swarms. <strong>Governments can't stop these swarms</strong> because they operate outside traditional power structures.</p>",
+conn:["bots","x_algo","cambridge","election"],
+src:"Robb (2025). Global Guerrillas Report."},
+
+{id:"election",label:"Election Manipulation",cat:"M",x:-380,y:200,r:15,
+tag:"DEMOCRATIC MECHANISM",sub:"2016, 2020, Brexit, Philippines, Hungary, Argentina, Germany",
+body:"<p>A pattern across democracies: social media manipulation, bot amplification, psychographic targeting, and <strong>foreign billionaire interference</strong> in elections.</p><p>Philippines: 90% get news from Facebook. Hungary: $10M channeled to opposition campaigns. Argentina: Milei amplified by Musk. Germany: Musk endorsed AfD. UK: Cambridge Analytica + Brexit. <strong>The playbook is now global and repeatable.</strong></p>",
+conn:["bots","cambridge","musk","tribal","x_algo"],
+src:"Multiple sources. See presentation slides for full citations."},
+
+// OUTCOMES (purple)
+{id:"network_states",label:"Network States",cat:"O",x:380,y:-20,r:18,
+tag:"GOVERNANCE REPLACEMENT",sub:"Balaji's vision: online communities become sovereign jurisdictions",
+body:"<p>The <strong>Network State</strong> model proposes that online communities can declare sovereignty, acquire territory, and govern themselves outside traditional nation-states.</p><p>nsnodes.com tracks these projects globally. Pr\u00f3spera is the most advanced implementation. <strong>Praxis Nation</strong> is building a new city from scratch. This is the endgame: <strong>replacing democratic governance with corporate techno-governance</strong>.</p>",
+conn:["balaji","prospera","praxis","nsnodes","freedom_cities","cal_forever","crypto_gov"],
+src:"Srinivasan (2022). The Network State. \u00B7 nsnodes.com."},
+
+{id:"praxis",label:"Praxis Nation",cat:"O",x:450,y:80,r:14,
+tag:"NETWORK STATE PROJECT",sub:"$525M raised. 'Revitalize Western Civilization.' Thiel/Pronomos-backed. Greenland considered.",
+body:"<p>Raised <strong>$525 million</strong> to build 'the next great city.' Investors include Peter Thiel (via Pronomos), Arch Lending, GEM Digital, Manifold Trading. Claims 87,000 digital 'Praxians.' Self-describes as <strong>'the world's first Network State.'</strong></p><p>Former employees told Mother Jones that founder Dryden Brown believes <strong>monarchy is superior to democracy</strong>, and his ideal governance would be 'authoritarian fascism.' Staff encouraged to read <strong>Julius Evola</strong> (fascist philosopher) and Bronze Age Mindset (alt-right text).</p><p>Explored Greenland as a location \u2014 aligning with Trump's acquisition push. No physical city yet despite years of development.</p>",
+conn:["network_states","balaji","freedom_cities","cal_forever","greenland"],
+src:"Mother Jones (2024). \u00B7 InsideHook (2025). \u00B7 CounterPunch (2025). \u00B7 NYT."},
+
+{id:"nsnodes",label:"nsnodes.com",cat:"O",x:460,y:-140,r:12,
+tag:"TRACKING PLATFORM",sub:"Maps emerging network state projects globally",
+body:"<p>A platform that <strong>tracks and maps all emerging network state projects worldwide</strong>. Functions as the registry for the network state movement, cataloging jurisdictions attempting to form outside traditional governance.</p>",
+conn:["network_states","balaji","prospera"],
+src:"nsnodes.com"},
+
+{id:"ai_replace",label:"AI Newsroom Replacement",cat:"O",x:120,y:-200,r:16,
+tag:"INFORMATION CONTROL",sub:"73% of newsrooms adopted AI \u2014 Polish station replaced entire staff",
+body:"<p>73% of global newsrooms have adopted AI. A Polish radio station <strong>fired its entire staff and replaced them with AI presenters</strong>. UK stations use synthetic voices.</p><p>When AI curates news based on behavioral profiles, the question becomes: <strong>who wrote the AI's script, and who decides what it doesn't tell you?</strong></p>",
+conn:["data_collect","sacks","wef","bots"],
+src:"Hermida (2024). Nieman Lab. \u00B7 Sonni (2025). Frontiers."},
+
+{id:"wef",label:"WEF 2030 / Disinfo #1 Risk",cat:"O",x:200,y:-80,r:16,
+tag:"GLOBAL GOVERNANCE",sub:"Disinformation ranked #1 global risk 2025-2027",
+body:"<p>The World Economic Forum's 2025 Global Risks Report ranked <strong>misinformation and disinformation as the #1 global risk</strong> over the next two years. Not war. Not climate. Not economics.</p><p>WEF's 2030 sustainability agenda proposes digital IDs, centralized data governance, and AI-driven information systems \u2014 which <strong>could either protect truth or become the ultimate control mechanism</strong>, depending on who builds them.</p>",
+conn:["data_collect","ai_replace","bots","network_states"],
+src:"Azhar et al. (2025). WEF Global Risks Report."},
+
+{id:"dollar_fall",label:"Fall of the Dollar",cat:"O",x:100,y:300,r:15,
+tag:"ECONOMIC OUTCOME",sub:"Mar-a-Lago Accord + crypto adoption = dollar displacement",
+body:"<p>The Mar-a-Lago Accord proposes deliberately weakening the dollar. Charter cities like Pr\u00f3spera already use <strong>Bitcoin as legal tender</strong>. Sacks as crypto czar pushes deregulation.</p><p>If network states operate on crypto rails outside dollar-denominated systems, the <strong>reserve currency status erodes</strong> \u2014 which is the explicit goal of the network state movement.</p>",
+conn:["mar_lago","prospera","sacks","network_states","big_bill"],
+src:"East Asia Forum (2025). \u00B7 ColombiOne (2026). Pr\u00f3spera Bitcoin City."},
+
+{id:"epstein",label:"Epstein Network",cat:"M",x:-50,y:-180,r:16,
+tag:"LEVERAGE / KOMPROMAT",sub:"Intelligence-linked blackmail network connecting tech, finance, politics",
+body:"<p>Jeffrey Epstein's network connected <strong>tech billionaires, politicians, academics, and intelligence agencies</strong>. Court documents (primary sources, publicly available) detail the scope.</p><p>In 2005, Epstein funneled <strong>$40 million to Peter Thiel</strong> \u2014 money that helped seed Palantir, the company now powering AI warfare in Gaza and deportation tracking for ICE.</p><p>The network functioned as a <strong>kompromat apparatus</strong> \u2014 creating leverage over powerful people. When students say 'the files aren't true,' ask them: have you read the actual court filings?</p>",
+conn:["darpa_fb","palantir","thiel","data_collect","gaza"],
+src:"US District Court filings. PACER. \u00B7 Multiple verified sources."},
+
+{id:"honduras",label:"Honduras / Hern\u00e1ndez Pardon",cat:"O",x:350,y:180,r:14,
+tag:"CASE STUDY",sub:"President convicted of trafficking 400 tons of cocaine, pardoned by Trump",
+body:"<p>Juan Orlando Hern\u00e1ndez championed ZEDEs that enabled Pr\u00f3spera. <strong>Convicted of trafficking 400 tons of cocaine</strong> into the US, sentenced to 45 years. Then <strong>pardoned by Trump in December 2025</strong>.</p><p>When the new president Castro repealed ZEDEs, Pr\u00f3spera sued Honduras for <strong>$10.775 billion</strong> \u2014 one-third of national GDP. The new pro-Trump president Asfura may restore ZEDE protections.</p>",
+conn:["prospera","thiel","project2025","freedom_cities"],
+src:"21st Century Wire (2026). \u00B7 ColombiOne (2026). \u00B7 Wikipedia: Pr\u00f3spera."},
+
+{id:"gaza",label:"Gaza: AI Warfare Lab",cat:"O",x:-350,y:-30,r:20,
+tag:"TESTING GROUND",sub:"World's first AI-assisted genocide. Lavender. Gospel. Where's Daddy.",
+body:"<p>Gaza has become what activists call the <strong>world's first AI-assisted genocide</strong>. Israel's military uses AI systems \u2014 <strong>Lavender, Gospel, and Where's Daddy</strong> \u2014 powered by Palantir and other tech firms to generate automated kill lists and bombing targets.</p><p>Lavender sorted through surveillance data to produce lists of <strong>tens of thousands of targets</strong>. Where's Daddy tracked when targets entered their family homes, then <strong>bombed the entire building</strong>. Nearly 60,000 Palestinians killed.</p><p>Palantir, Microsoft Azure (hosting <strong>11,500 terabytes of Israeli military data</strong>, including 200 million hours of surveilled Palestinian phone calls), Amazon AWS, and Google Cloud all provide infrastructure.</p><p>Organizers warn: <strong>what AI 'learns' dropping bombs on Palestinians will be used to target immigrants, dissidents, and activists domestically</strong>. The algorithms don't distinguish between Gaza and Cleveland.</p>",
+conn:["palantir","bigtech_gov","project_esther","data_collect","epstein"],
+src:"+972 Magazine. \u00B7 The Nation (2024). \u00B7 UN Rapporteur Albanese. \u00B7 Truthout (2025)."},
+
+{id:"bigtech_gov",label:"Big Tech \u2194 Government",cat:"I",x:-100,y:220,r:20,
+tag:"THE MONEY PIPELINE",sub:"$400B+ capex. $100B+ federal IT. AWS, Azure, Google Cloud power the state.",
+body:"<p>The US government spends <strong>over $100 billion annually on IT</strong>. Microsoft holds 31% of federal software contracts. Amazon AWS, Google Cloud, and Microsoft Azure collectively report <strong>$1.1 trillion in backlog revenue</strong> from signed contracts.</p><p><strong>Amazon:</strong> $125B capex in 2025. AWS revenue $33B/quarter. Navy cloud contract $724M. Multiple intelligence agency contracts.</p><p><strong>Google/Alphabet:</strong> $91-93B capex in 2025. Google Cloud revenue up 34%. $9B joint defense cloud contract through 2028.</p><p><strong>Meta:</strong> $60-65B capex in 2025. $160B total revenue in 2024. <strong>$16 billion came from scam ads</strong> (10% of revenue, per internal documents).</p><p><strong>Musk/Tesla/SpaceX:</strong> $15.4B in federal contracts. Starlink provides military communications. SpaceX launches classified payloads. Tesla benefits from EV incentives.</p><p>These companies <strong>build the surveillance infrastructure, host the military data, power the AI kill chains, AND lobby for the policies that benefit them</strong>. The revolving door between Silicon Valley and government has become a superhighway.</p>",
+conn:["palantir","gaza","sacks","musk","big_bill","data_collect"],
+src:"CNBC (2025). Big Tech AI spend. \u00B7 GAO IT spending report. \u00B7 Bloomberg (2025)."},
+
+{id:"big_bill",label:"One Big Beautiful Bill",cat:"E",x:60,y:360,r:20,
+tag:"WEALTH TRANSFER",sub:"Signed July 4, 2025. $1T Medicaid cuts. $1T tax cuts for top 1%. 10.5M lose coverage.",
+body:"<p>Signed into law July 4, 2025. The <strong>largest cuts to safety-net programs in US history</strong>.</p><p><strong>What it cuts:</strong></p><p>\u2022 <strong>$1.02 trillion from Medicaid/CHIP</strong> \u2014 10.5 million people lose coverage by 2034</p><p>\u2022 <strong>$120-187 billion from SNAP</strong> (food stamps) \u2014 2.4 million lose food assistance</p><p>\u2022 Work requirements for Medicaid for the first time in its 60-year history</p><p>\u2022 ACA premium subsidies expire \u2014 20 million see costs spike</p><p>\u2022 <strong>1.22 million jobs lost</strong> by 2029 from Medicaid/SNAP cuts alone</p><p>\u2022 Lowest-income Americans ($0-$18K) see a <strong>$165 reduction</strong> in income</p><p><strong>What it gives:</strong></p><p>\u2022 <strong>$1 trillion in tax cuts for the top 1%</strong></p><p>\u2022 Of that, <strong>$500 billion goes to the top 0.1%</strong> (roughly 200,000 households earning $2M+)</p><p>\u2022 100% bonus depreciation for corporations</p><p>\u2022 SALT cap raised to $40K (benefits high-income homeowners in blue states)</p><p>The math: <strong>$1 trillion taken from the poorest Americans, $1 trillion given to the richest</strong>. The CBO projects resources for the lowest income decile decrease by 4% by 2033. Middle-income households get $1,430/year \u2014 while billionaires save millions.</p>",
+conn:["bigtech_gov","project2025","sacks","dollar_fall","mar_lago"],
+src:"CBO (2025). \u00B7 Center for American Progress (2025). \u00B7 CNN (2025). \u00B7 Commonwealth Fund (2025). \u00B7 RBC Economics (2026)."},
+
+{id:"surveillance",label:"US Surveillance State",cat:"M",x:-360,y:-180,r:20,
+tag:"THE PANOPTICON",sub:"NSA/PRISM/Section 702/Five Eyes. 232,000+ targets. 1 billion+ communications/year.",
+body:"<p>The <strong>NSA's PRISM program</strong> collects internet communications directly from Google, Apple, Facebook, Microsoft, and Amazon. <strong>Upstream collection</strong> intercepts bulk communications as they flow through fiber-optic cables. Section 702 of FISA authorizes all of it.</p><p>By 2021, the government was targeting <strong>232,432 individuals, groups, and organizations</strong>. In 2011 alone, 250 million internet communications were retained. Current estimates: <strong>over 1 billion communications collected annually</strong>. FBI searched Americans' communications over 200,000 times in 2022 alone \u2014 without warrants.</p><p>The <strong>Five Eyes alliance</strong> (US, UK, Canada, Australia, New Zealand) shares this intelligence globally via systems like Stone Ghost. Nine Eyes adds Denmark, Netherlands, France, Norway. Fourteen Eyes adds Germany, Spain, Sweden, Italy, Belgium.</p><p><strong>Canada's CSE</strong> (Communications Security Establishment) is a Five Eyes partner \u2014 meaning Canadian citizens' data flows through the same infrastructure that feeds Palantir's targeting systems and the AI kill chains in Gaza.</p><p>Congress <strong>reauthorized and expanded</strong> Section 702 in April 2024 without adding warrant requirements. Extended through 2026. Used against BLM activists, Jan 6 participants, mosques, and journalists.</p>",
+conn:["palantir","data_collect","x_algo","bigtech_gov","gaza","canada"],
+src:"ACLU (2023). Five Things About NSA Mass Surveillance. \u00B7 EFF. \u00B7 Wikipedia: PRISM. \u00B7 ABA (2024)."},
+
+{id:"weather_mod",label:"Weather Modification",cat:"M",x:400,y:-80,r:16,
+tag:"NOT A CONSPIRACY THEORY",sub:"Cloud seeding active in 9 US states. 832 NOAA reports (2000-2025). Legal and documented.",
+body:"<p>Weather modification is <strong>real, legal, and documented</strong>. The Weather Modification Act of 1972 requires anyone conducting weather modification to report to NOAA. Between 2000-2025, <strong>832 cloud seeding reports</strong> were filed.</p><p><strong>9 US states actively cloud seed</strong> (California, Colorado, Utah, Idaho, Nevada, Wyoming, North Dakota, Texas, others). Utah runs the world's largest remote-controlled cloud seeding program. Silver iodide crystals are released into clouds to trigger precipitation. Estimates: 0-20% increase in precipitation.</p><p>Geoengineering (solar radiation management) is a separate and more controversial category. Florida and Tennessee have <strong>banned solar geoengineering</strong>. Multiple other states have introduced bans. No international governance framework exists as of 2025.</p><p>The point for media literacy: <strong>weather modification exists on a spectrum</strong>. Cloud seeding is routine and mundane. But when people hear 'weather control,' social media turns documented local cloud seeding into 'the government is creating hurricanes' \u2014 which NOAA explicitly debunks. Learning to distinguish documented activity from conspiracy amplification is the skill.</p>",
+conn:["data_collect","surveillance","bots"],
+src:"NOAA Weather Modification Reports. \u00B7 GAO-25-107328 (2024). \u00B7 EPA Geoengineering FAQ. \u00B7 Nature (2025)."},
+
+{id:"cal_forever",label:"California Forever",cat:"O",x:400,y:-260,r:16,
+tag:"NETWORK STATE: DOMESTIC",sub:"$1B land grab in Solano County. Andreessen, Hoffman, Powell Jobs. 400,000-person tech city.",
+body:"<p>A group backed by <strong>Marc Andreessen, Reid Hoffman, and Laurene Powell Jobs</strong> secretly spent <strong>$800M-$1B</strong> buying 60,000 acres of farmland in Solano County, California. Led by former Goldman Sachs trader Jan Sramek.</p><p>Plan: build a new city for up to <strong>400,000 residents</strong> \u2014 dense, walkable, tech-enabled. After local ballot initiative failed, now pursuing annexation into existing small cities to <strong>bypass voter approval</strong>.</p><p>Srinivasan has <strong>strongly suggested California Forever is a Network State project</strong>. The New Republic documents how it aligns with the pattern of tech plutocrats building private jurisdictions globally. Sramek's latest addition: <strong>Solano Foundry</strong>, a 2,100-acre manufacturing park.</p><p>Connection to Pronomos Capital: Andreessen is a Pronomos investor. Srinivasan is a Pronomos advisor. Same investors, same ideology, different zip code.</p>",
+conn:["balaji","thiel","network_states","praxis","freedom_cities"],
+src:"The New Republic (2024). \u00B7 Fast Company (2025). \u00B7 CBS News (2024). \u00B7 Gizmodo (2025)."},
+
+{id:"canada",label:"Canada Under Pressure",cat:"O",x:200,y:320,r:22,
+tag:"CASE STUDY: YOUR PROVINCE, YOUR FINANCES",sub:"Ontario: 0.8% GDP growth, $13.5B deficit, $16.2B debt servicing, housing starts down 17,800/yr. Federal: $78.3B deficit, 76% US export dependence.",
+body:"<p><strong>Trade Dependence:</strong> In 2024, <strong>76% of Canada's exports</strong> went to the US ($412B goods). Fell to 68.3% by mid-2025. Canada contracted 0.4% in Q2 2025. <strong>~30,000 manufacturing jobs lost</strong>. Youth unemployment 14.7%.</p><p><strong>Ontario Specifics (what you feel):</strong> Real GDP growth <strong>halved</strong> to 0.8% (2025), 0.9% (2026). $13.5B provincial deficit. Net debt rising from $408B to <strong>$549B by 2030</strong> (+$141B). <strong>$16.2B/year in debt servicing</strong> \u2014 4th largest budget item. Housing starts down ~17,800 units/year through 2027. Average home price still below 2022 peak. Manufacturing sales fell 2.3% in Q2 2025, concentrated in auto, steel, metals.</p><p><strong>Ontario SEZs:</strong> June 2025: <strong>Special Economic Zones Act</strong> creates zones where provincial/municipal laws can be <strong>modified or exempted</strong> for \u2018trusted proponents.\u2019 Ring of Fire first candidate. $500M Critical Minerals Processing Fund. $200B 10-year capital plan. \u2018One project, one process\u2019 to streamline approvals. Compare to Pr\u00f3spera: same legal architecture of zones with different rules.</p><p><strong>Budget 2025:</strong> $78.3B federal deficit. $81.8B defense. $1.35T federal debt. PM <strong>Mark Carney</strong> (former Bank of Canada/Bank of England governor, Goldman Sachs alum, UN Climate Envoy, Brookfield ESG chair) now drives green finance architecture. <strong>Five Eyes partner</strong> \u2014 Canadian data flows through NSA infrastructure. Ontario is ground zero for crypto ETF adoption, tokenized real estate, digital ID frameworks, and carbon pricing \u2014 all converging.</p>",
+conn:["big_bill","surveillance","bigtech_gov","dollar_fall","freedom_cities","carney_green","digital_id","tokenization","crypto_gov"],
+src:"FAO Ontario (2025-26). \u00B7 Ontario Budget 2025. \u00B7 CPA Ontario (2025). \u00B7 StatsCan. \u00B7 Budget 2025: Canada Strong."},
+
+{id:"crypto_gov",label:"Crypto as Governance Tool",cat:"M",x:-250,y:310,r:20,
+tag:"REPLACING THE DOLLAR",sub:"Bitcoin legal tender in Pr\u00f3spera. Canada: world's first Solana/XRP spot ETFs. $5.5B BTC ETF AUM. BlackRock BUIDL: $2.9B.",
+body:"<p>Crypto isn't just finance \u2014 it's <strong>governance infrastructure</strong> for network states. Pr\u00f3spera uses <strong>Bitcoin as legal tender</strong> with 1% income tax. Praxis envisions a <strong>crypto-native economy</strong>. Srinivasan calls crypto the monetary foundation enabling network states.</p><p><strong>Canada leads crypto ETF adoption:</strong> April 2025: Ontario Securities Commission approved world's first <strong>spot Solana ETFs</strong> (Purpose, Evolve, CI, 3iQ) on Toronto Stock Exchange. June 2025: first <strong>spot XRP ETF</strong> (3iQ, surpassed CA$50M in 72 hours). Staking built in \u2014 yields may exceed management fees. Canadian BTC ETFs: <strong>CA$5.5B AUM</strong>. BlackRock launched iShares BTC ETF on Cboe Canada (Jan 2025). TD Bank distributes fund info. <strong>All TFSA and RRSP eligible</strong> \u2014 crypto now sits inside Canadians' retirement accounts.</p><p><strong>Crypto buys elections:</strong> Hundreds of millions into 2024 US election. Coinbase CEO endorsed Pr\u00f3spera. David Sacks (449 investments) became <strong>White House AI/Crypto Czar</strong>. Poilievre promised to make Canada 'blockchain capital of the world,' held BTC ETF shares. Musk endorsed him.</p><p><strong>Mar-a-Lago Accord</strong> weakens dollar \u2192 crypto adoption accelerates \u2192 network states gain monetary sovereignty. <strong>Tokenization</strong> ($33B market, projected $13T by 2030) converts real assets to blockchain. Fink: 'Every asset can be tokenized.' The missing piece? <strong>Digital ID</strong>.</p>",
+conn:["dollar_fall","mar_lago","sacks","balaji","prospera","network_states","canada","tokenization","digital_id"],
+src:"TD Securities (2025). \u00B7 OSC (2025). \u00B7 Investment Executive (2025). \u00B7 CoinDesk (2025). \u00B7 CNBC (2025)."},
+
+{id:"tokenization",label:"Tokenization of Everything",cat:"M",x:-120,y:380,r:18,
+tag:"YOUR HOUSE ON THE BLOCKCHAIN",sub:"BlackRock BUIDL: $2.9B. $33B tokenized assets. Ocree: first Canadian tokenized real estate (OSC). Projected $13T by 2030.",
+body:"<p><strong>What is it:</strong> Tokenization converts real-world assets \u2014 real estate, stocks, bonds, commodities, carbon credits \u2014 into digital tokens on a blockchain. Larry Fink (BlackRock CEO): <strong>\u2018Every asset can be tokenized.\u2019</strong> BlackRock's BUIDL fund: $2.9B. Total tokenized RWA: <strong>$33B</strong> (Oct 2025). Projected: <strong>$13 trillion by 2030</strong>. JPMorgan tokenized private equity. Robinhood launched tokenized stocks for EU investors. Coinbase for US.</p><p><strong>In Canada now:</strong> <strong>Ocree Capital</strong> (registered with Ontario Securities Commission as Exempt Market Dealer) launched Canada's first <strong>tokenized real estate platform</strong> (March 2025) \u2014 a $51.9M Winnipeg property, fractional ownership on Polymesh blockchain. $4M equity offering. If 10% of real estate gets tokenized: <strong>$63 trillion in digital assets</strong>.</p><p><strong>Why Ontarians should care:</strong> Ontario housing already distressed (starts down 17,800/yr, prices below 2022 peak). Tokenization means your home's value could exist as tradable tokens owned by global investors you'll never meet. It promises \u2018democratized access\u2019 but also <strong>financialization of housing accelerates</strong>. Your neighborhood becomes a portfolio.</p><p><strong>The catch:</strong> Fink says tokenization requires a <strong>unified digital identity verification system</strong>. No digital ID = no tokenized future. The Pan-Canadian Trust Framework is building exactly this. Digital ID \u2192 tokenization \u2192 crypto governance \u2192 network states.</p>",
+conn:["crypto_gov","digital_id","canada","bigtech_gov","carney_green","dollar_fall"],
+src:"CNBC/Fink (2025). \u00B7 Cointelegraph/Ocree (2025). \u00B7 BlackRock (2025). \u00B7 Yahoo Finance (2025). \u00B7 Motley Fool (2026)."},
+
+{id:"digital_id",label:"Digital ID Infrastructure",cat:"I",x:380,y:300,r:18,
+tag:"THE KEY THAT UNLOCKS IT ALL",sub:"Pan-Canadian Trust Framework. Quebec Bill 82. EU eIDAS 2.0 alignment. Fink: 'the missing piece.' Conservatives oppose mandatory ID.",
+body:"<p><strong>What's being built:</strong> The <strong>DIACC</strong> (Digital ID & Authentication Council of Canada, est. 2012) stewards the <strong>Pan-Canadian Trust Framework (PCTF)</strong> \u2014 an interoperable digital identity system spanning all provinces. Designed for verifiable credentials, authentication, fraud prevention. Goal: Ontario driver's license works digitally in BC. <strong>Canada-EU MOU</strong> aligns PCTF with EU's eIDAS 2.0 for cross-border digital trade.</p><p><strong>Quebec Bill 82</strong> (adopted Oct 2025): national digital identity legislation. BC's Connected Services already operational. DIACC pushing for <strong>digital driver's licenses, passports, PR cards, verified income</strong> as immediate priorities. Jan 2024 federal breach: poor coordination enabled prolonged unauthorized access to Canadians' personal data.</p><p><strong>Why it matters:</strong> Larry Fink (BlackRock) says digital ID is <strong>\u2018the missing piece\u2019</strong> for full asset tokenization. Without it: no tokenized securities, no blockchain property ownership, no 24/7 global markets. The Conservative Party officially opposes <strong>mandatory digital ID</strong>, citing surveillance and comparison to China's social credit system.</p><p><strong>The convergence:</strong> Digital ID + tokenization + crypto ETFs + carbon scoring + SEZs = infrastructure where your identity, assets, carbon footprint, and financial activity are all on interoperable digital systems. Efficient? Yes. Also useful for <strong>surveillance, scoring, and control</strong>. Who controls the infrastructure?</p>",
+conn:["canada","crypto_gov","tokenization","carney_green","surveillance","data_collect"],
+src:"DIACC (2025). \u00B7 Quebec Bill 82 (2025). \u00B7 CNBC/Fink (2025). \u00B7 Conservative Party (2025). \u00B7 Canada-EU MOU (2025)."},
+
+{id:"carney_green",label:"Carney's Green Finance",cat:"E",x:60,y:440,r:18,
+tag:"CARBON IS THE NEW CREDIT SCORE",sub:"TCFD founder. GFANZ ($130T pledged). Brookfield ESG. Carbon border tariffs. Mastercard DO Black: card cuts you off for carbon.",
+body:"<p><strong>Carney's resume:</strong> Bank of Canada Governor \u2192 Bank of England Governor \u2192 UN Special Envoy on Climate \u2192 Brookfield Asset Management ESG chair \u2192 <strong>Prime Minister</strong> (April 2025). Founded <strong>TCFD</strong> (Task Force on Climate-related Financial Disclosures). Launched <strong>GFANZ</strong> (Glasgow Financial Alliance for Net Zero) \u2014 $130 trillion pledged. Stripe board member. Goldman Sachs alum. WEF regular. His mantra: \u2018what gets measured gets managed.\u2019</p><p><strong>What he's building:</strong> Eliminated consumer carbon tax but shifted to <strong>industrial carbon pricing</strong>. Introducing <strong>Carbon Border Adjustment Mechanism (CBAM)</strong> \u2014 tariffs on imports from countries with weaker carbon rules. Mandatory <strong>ESG disclosure</strong> (ISSB/TCFD standards). Canada's Competition Act (Bill C-59): false ESG claims = fines up to <strong>$15M or 3% of global revenue</strong>. $16.5B carbon capture deal with Alberta. Supported new west coast oil pipeline.</p><p><strong>The carbon scoring pipeline:</strong> ESG metrics score companies AND increasingly individuals. Mastercard launched <strong>DO Black</strong> (2021) \u2014 a credit card that <strong>cuts you off if your carbon footprint is too high</strong>. Credit Rating Agencies now integrate carbon intensity into ratings. Canada's Green and Transition Financial Taxonomy defines which investments qualify as \u2018green.\u2019 OSFI piloting climate scenario analysis for all federally regulated financial institutions.</p><p><strong>For Ontarians:</strong> Your mortgage, car loan, RRSP could carry carbon-related scoring. This is the stated architecture from the PM's own organizations. Combine digital ID + tokenized assets + carbon scoring: every financial transaction carries a digitally tracked carbon footprint. Is it climate responsibility or surveillance infrastructure? <strong>Both. That's the point.</strong></p>",
+conn:["canada","digital_id","tokenization","wef","bigtech_gov","data_collect"],
+src:"CBC (2025). \u00B7 Carbon Credits (2025). \u00B7 Sustainability Mag (2025). \u00B7 UN.org/Carney. \u00B7 PwC Canada (2025). \u00B7 Wikipedia/Carney."}
+];
+
+/* ── COLORS BY CATEGORY ── */
+var COLORS={P:"#D4725E",I:"#52B788",E:"#E8A87C",M:"#7B8CDE",O:"#C084FC"};
+var COLORS_DIM={P:"rgba(212,114,94,.12)",I:"rgba(82,183,136,.12)",E:"rgba(232,168,124,.12)",M:"rgba(123,140,222,.12)",O:"rgba(192,132,252,.12)"};
+
+/* ── BUILD LOOKUP ── */
+var nodeMap={};
+NODES.forEach(function(n){nodeMap[n.id]=n});
+
+/* ── CONNECTIONS ── */
+var EDGES=[];
+NODES.forEach(function(n){
+  (n.conn||[]).forEach(function(cid){
+    if(nodeMap[cid]){
+      // Avoid duplicates
+      var exists=EDGES.some(function(e){return(e.a===n.id&&e.b===cid)||(e.a===cid&&e.b===n.id)});
+      if(!exists) EDGES.push({a:n.id,b:cid});
+    }
+  });
+});
+
+/* ── STATE ── */
+var hovered=null, selected=null, T=0;
+
+/* ── TRANSFORM ── */
+function toScreen(x,y){return{x:W/2+( x-camX)*zoom, y:H/2+(y-camY)*zoom}}
+function toWorld(sx,sy){return{x:(sx-W/2)/zoom+camX, y:(sy-H/2)/zoom+camY}}
+
+/* ── DRAW ── */
+function draw(){
+  cx.clearRect(0,0,W,H);
+
+  // BG gradient
+  var bg=cx.createRadialGradient(W/2,H/2,0,W/2,H/2,Math.max(W,H)*.7);
+  bg.addColorStop(0,"#0E1118");bg.addColorStop(1,"#060810");
+  cx.fillStyle=bg;cx.fillRect(0,0,W,H);
+
+  // Edges
+  EDGES.forEach(function(e){
+    var a=nodeMap[e.a], b=nodeMap[e.b];
+    var sa=toScreen(a.x,a.y), sb=toScreen(b.x,b.y);
+    var highlight=selected&&(e.a===selected||e.b===selected);
+    var dim=selected&&!highlight;
+    cx.beginPath();cx.moveTo(sa.x,sa.y);cx.lineTo(sb.x,sb.y);
+    cx.strokeStyle=highlight?"rgba(232,168,124,.25)":dim?"rgba(255,255,255,.015)":"rgba(255,255,255,.04)";
+    cx.lineWidth=highlight?1.5:0.5;cx.stroke();
+  });
+
+  // Nodes
+  NODES.forEach(function(n){
+    var s=toScreen(n.x,n.y);
+    var r=n.r*zoom;
+    var isHov=hovered===n.id;
+    var isSel=selected===n.id;
+    var isConn=selected&&nodeMap[selected]&&(nodeMap[selected].conn||[]).indexOf(n.id)>=0;
+    var dim=selected&&!isSel&&!isConn;
+
+    // Glow
+    if(isSel||isHov){
+      var g=cx.createRadialGradient(s.x,s.y,0,s.x,s.y,r*3);
+      g.addColorStop(0,COLORS[n.cat]+"40");g.addColorStop(1,"rgba(0,0,0,0)");
+      cx.fillStyle=g;cx.fillRect(s.x-r*3,s.y-r*3,r*6,r*6);
+    }
+
+    // Circle
+    cx.beginPath();cx.arc(s.x,s.y,r,0,Math.PI*2);
+    var pulse=isSel?1.15+Math.sin(T*3)*.05:isHov?1.08:1;
+    cx.fillStyle=dim?COLORS_DIM[n.cat]:COLORS[n.cat]+(isSel?"D0":isConn?"90":"40");
+    cx.fill();
+    cx.strokeStyle=dim?"rgba(255,255,255,.03)":COLORS[n.cat]+(isSel?"FF":isConn?"80":"35");
+    cx.lineWidth=isSel?2.5:isConn?1.5:1;
+    cx.stroke();
+
+    // Label
+    if(!dim||zoom>0.6){
+      cx.font=(isSel?"600 ":"400 ")+Math.max(9,Math.round(11*zoom))+"px system-ui,sans-serif";
+      cx.fillStyle=dim?"rgba(255,255,255,.08)":isSel?"#fff":isConn?"rgba(255,255,255,.7)":"rgba(255,255,255,.35)";
+      cx.textAlign="center";cx.textBaseline="top";
+      cx.fillText(n.label,s.x,s.y+r+5*zoom);
+    }
+  });
+}
+
+/* ── HIT TEST ── */
+function hitTest(mx,my){
+  var w=toWorld(mx,my);
+  for(var i=NODES.length-1;i>=0;i--){
+    var n=NODES[i];
+    var d=Math.hypot(w.x-n.x,w.y-n.y);
+    if(d<n.r/zoom*1.2+10) return n.id;
+  }
+  return null;
+}
+
+/* ── INFO PANEL ── */
+function showInfo(id){
+  var n=nodeMap[id]; if(!n) return;
+  selected=id;
+  document.getElementById("iTag").textContent=n.tag;
+  document.getElementById("iTitle").textContent=n.label;
+  document.getElementById("iSub").textContent=n.sub;
+  document.getElementById("iBody").innerHTML=n.body;
+
+  // Build connections
+  var connHTML="CONNECTED TO: ";
+  (n.conn||[]).forEach(function(cid,i){
+    var cn=nodeMap[cid]; if(!cn) return;
+    if(i>0) connHTML+=" \u00B7 ";
+    connHTML+='<span onclick="window._selectNode(\''+cid+'\')">'+cn.label+'</span>';
+  });
+  document.getElementById("iConn").innerHTML=connHTML;
+  document.getElementById("iSrc").textContent=n.src;
+  document.getElementById("info").classList.add("open");
+}
+
+window._selectNode=function(id){
+  showInfo(id);
+  var n=nodeMap[id];
+  if(n){camX=n.x;camY=n.y}
+};
+
+window.closeInfo=function(){
+  document.getElementById("info").classList.remove("open");
+  selected=null;
+};
+
+/* ── INPUT ── */
+cv.addEventListener("mousedown",function(e){
+  var id=hitTest(e.clientX,e.clientY);
+  if(id){showInfo(id);return}
+  dragging=true;dragStartX=e.clientX;dragStartY=e.clientY;dragCamX=camX;dragCamY=camY;
+});
+cv.addEventListener("mousemove",function(e){
+  if(dragging){
+    camX=dragCamX-(e.clientX-dragStartX)/zoom;
+    camY=dragCamY-(e.clientY-dragStartY)/zoom;
+  } else {
+    var id=hitTest(e.clientX,e.clientY);
+    hovered=id;
+    cv.style.cursor=id?"pointer":"grab";
+  }
+});
+cv.addEventListener("mouseup",function(){dragging=false});
+cv.addEventListener("mouseleave",function(){dragging=false;hovered=null});
+cv.addEventListener("wheel",function(e){
+  e.preventDefault();
+  targetZoom=Math.max(0.3,Math.min(2.5,targetZoom-e.deltaY*.001));
+},{passive:false});
+
+// Touch support
+cv.addEventListener("touchstart",function(e){
+  if(e.touches.length===1){
+    var t=e.touches[0];
+    var id=hitTest(t.clientX,t.clientY);
+    if(id){showInfo(id);return}
+    dragging=true;dragStartX=t.clientX;dragStartY=t.clientY;dragCamX=camX;dragCamY=camY;
+  }
+});
+cv.addEventListener("touchmove",function(e){
+  if(dragging&&e.touches.length===1){
+    var t=e.touches[0];
+    camX=dragCamX-(t.clientX-dragStartX)/zoom;
+    camY=dragCamY-(t.clientY-dragStartY)/zoom;
+    e.preventDefault();
+  }
+},{passive:false});
+cv.addEventListener("touchend",function(){dragging=false});
+
+/* ── ZOOM CONTROLS ── */
+window.zoomIn=function(){targetZoom=Math.min(2.5,targetZoom+0.2)};
+window.zoomOut=function(){targetZoom=Math.max(0.3,targetZoom-0.2)};
+window.resetView=function(){camX=0;camY=0;targetZoom=0.72;selected=null;closeInfo()};
+
+/* ── LOOP ── */
+var prev=performance.now();
+function loop(){
+  requestAnimationFrame(loop);
+  var now=performance.now();
+  var dt=Math.min((now-prev)/1000,0.05);
+  prev=now;T+=dt;
+  zoom+=(targetZoom-zoom)*dt*5;
+  draw();
+}
+loop();
+
+})();
+</script>
+</body>
+</html>
